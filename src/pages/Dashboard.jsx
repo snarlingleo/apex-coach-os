@@ -11,6 +11,7 @@ import WeeklyReview from '../components/tracking/WeeklyReview';
 import GoalsCard from '../components/tracking/GoalsCard';
 import StreakBadges from '../components/tracking/StreakBadges';
 import MonthCalendar from '../components/tracking/MonthCalendar';
+import TodaySummary from '../components/tracking/TodaySummary';
 
 const Scale = ({ label, value, onChange }) => (
   <div className="mb-3">
@@ -18,7 +19,15 @@ const Scale = ({ label, value, onChange }) => (
       <span>{label}</span>
       <span>{value}/5</span>
     </div>
-    <input type="range" min="1" max="5" value={value} onChange={(e) => onChange(Number(e.target.value))} className="w-full accent-lime-400" />
+    <input
+      type="range"
+      min="1"
+      max="5"
+      value={value}
+      aria-label={label}
+      onChange={(e) => onChange(Number(e.target.value))}
+      className="w-full accent-lime-400"
+    />
   </div>
 );
 
@@ -31,7 +40,6 @@ export default function Dashboard() {
   const [loaded, setLoaded] = useState(false);
   const profileId = profile?.id;
 
-  // Fréquence cardiaque au repos : valeur du jour et moyenne des 14 derniers jours
   const hr = useLiveQuery(async () => {
     if (!profileId) return null;
     const recs = await db.recoveries.where('profileId').equals(profileId).toArray();
@@ -86,16 +94,7 @@ export default function Dashboard() {
     <div className="space-y-4">
       <h1 className="text-2xl font-black text-apex">Salut {profile.name}</h1>
 
-      <section className="bg-card border border-line rounded-xl p-4">
-        <p className="text-sm text-zinc-400">Objectif : {GOALS[profile.goal]?.label}</p>
-        <p className="text-4xl font-black mt-1">{t.kcal} <span className="text-base text-zinc-400">kcal / jour</span></p>
-        <div className="grid grid-cols-3 gap-2 mt-4 text-center">
-          <div className="bg-black rounded-lg p-2"><p className="text-xl font-bold">{t.p} g</p><p className="text-xs text-zinc-500">Protéines</p></div>
-          <div className="bg-black rounded-lg p-2"><p className="text-xl font-bold">{t.c} g</p><p className="text-xs text-zinc-500">Glucides</p></div>
-          <div className="bg-black rounded-lg p-2"><p className="text-xl font-bold">{t.f} g</p><p className="text-xs text-zinc-500">Lipides</p></div>
-        </div>
-        <p className="text-xs text-zinc-500 mt-3">Dépense estimée : {t.tdee} kcal</p>
-      </section>
+      <TodaySummary profile={profile} />
 
       <section className="bg-card border border-line rounded-xl p-4">
         <p className="text-sm text-zinc-400">Score de forme</p>
@@ -111,6 +110,17 @@ export default function Dashboard() {
         <Scale label="Sommeil" value={state.sleep} onChange={up('sleep')} />
         <Scale label="Courbatures" value={state.soreness} onChange={up('soreness')} />
         <Scale label="Stress" value={state.stress} onChange={up('stress')} />
+      </section>
+
+      <section className="bg-card border border-line rounded-xl p-4">
+        <p className="text-sm text-zinc-400">Objectif : {GOALS[profile.goal]?.label}</p>
+        <p className="text-4xl font-black mt-1">{t.kcal} <span className="text-base text-zinc-400">kcal / jour</span></p>
+        <div className="grid grid-cols-3 gap-2 mt-4 text-center">
+          <div className="bg-black rounded-lg p-2"><p className="text-xl font-bold">{t.p} g</p><p className="text-xs text-zinc-500">Protéines</p></div>
+          <div className="bg-black rounded-lg p-2"><p className="text-xl font-bold">{t.c} g</p><p className="text-xs text-zinc-500">Glucides</p></div>
+          <div className="bg-black rounded-lg p-2"><p className="text-xl font-bold">{t.f} g</p><p className="text-xs text-zinc-500">Lipides</p></div>
+        </div>
+        <p className="text-xs text-zinc-500 mt-3">Dépense estimée : {t.tdee} kcal</p>
       </section>
 
       <WeeklyReview profile={profile} targets={t} />
