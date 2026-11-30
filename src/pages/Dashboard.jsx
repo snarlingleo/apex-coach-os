@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, getActiveProfileId } from '../db/database';
 import { calcTargets, formScore, formLabel, GOALS } from '../utils/coachEngine';
+import { dayKey } from '../utils/dateUtils';
 
 const Scale = ({ label, value, onChange }) => (
   <div className="mb-3">
@@ -19,6 +20,40 @@ export default function Dashboard() {
     return id ? db.profiles.get(id) : null;
   });
   const [state, setState] = useState({ sleep: 3, soreness: 3, stress: 3 });
+  const [loaded, setLoaded] = useState(false);
+  const profileId = profile?.id;
+
+  // Chargement de l'enregistrement du jour (y compris le sommeil importé de Zepp)
+  useEffect(() => {
+    if (!profileId) return;
+    (async () => {
+      const rec = await db.recoveries
+        .where('profileId').equals(profileId)
+        .filter((r) => r.date === dayKey())
+        .first();
+      if (rec) {
+        setState((s) => ({
+          sleep: rec.sleep ?? s.sleep,
+          soreness: rec.soreness ?? s.soreness,
+          stress: rec.stress ?? s.stress
+        }));
+      }
+      setLoaded(true);
+    })();
+  }, [profileId]);
+
+  // Enregistrement à chaque modification
+  useEffect(() => {
+    if (!loaded || !profileId) return;
+    (async () => {
+      const rec = await db.recoveries
+        .where('profileId').equals(profileId)
+        .filter((r) => r.date === dayKey())
+        .first();
+      if (rec) await db.recoveries.update(rec.id, state);
+      else await db.recoveries.add({ profileId, date: dayKey(), ...state });
+    })();
+  }, [state, loaded, profileId]);
 
   if (!profile) return null;
 
