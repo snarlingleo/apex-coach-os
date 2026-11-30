@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, getActiveProfileId } from '../db/database';
-import { calcTargets, formScore, formLabel, GOALS } from '../utils/coachEngine';
+import { calcTargets, formScore, formLabel, rhrPenalty, GOALS } from '../utils/coachEngine';
 import { dayKey } from '../utils/dateUtils';
 import { getWeights } from '../utils/weightLog';
 import WeightChart from '../components/charts/WeightChart';
@@ -26,6 +26,19 @@ export default function Dashboard() {
   const [state, setState] = useState({ sleep: 3, soreness: 3, stress: 3 });
   const [loaded, setLoaded] = useState(false);
   const profileId = profile?.id;
+
+  // Fréquence cardiaque au repos : valeur du jour et moyenne des 14 derniers jours
+  const hr = useLiveQuery(async () => {
+    if (!profileId) return null;
+    const recs = await db.recoveries.where('profileId').equals(profileId).toArray();
+    const withHr = recs.filter((r) => r.rhr).sort((a, b) => a.date.localeCompare(b.date));
+    if (!withHr.length) return null;
+    const today = withHr.find((r) => r.date === dayKey());
+    const past = withHr.filter((r) => r.date !== dayKey()).slice(-14);
+    if (!today || past.length < 3) return { today: today?.rhr || null, base: null };
+    const base = past.reduce((a, r) => a + r.rhr, 0) / past.length;
+    return { today: today.rhr, base: Math.round(base) };
+  }, [profileId]);
 
   // Chargement de l'enregistrement du jour (y compris le sommeil importé de Zepp)
   useEffect(() => {
@@ -62,7 +75,8 @@ export default function Dashboard() {
   if (!profile) return null;
 
   const t = calcTargets(profile);
-  const score = formScore(state);
+  const score = formScore({ ...state, rhr: hr?.today, rhrBase: hr?.base });
+  const penalty = rhrPenalty(hr?.today, hr?.base);
   const up = (k) => (v) => setState((s) => ({ ...s, [k]: v }));
   const weights = getWeights();
 
@@ -84,7 +98,14 @@ export default function Dashboard() {
       <section className="bg-card border border-line rounded-xl p-4">
         <p className="text-sm text-zinc-400">Score de forme</p>
         <p className="text-4xl font-black text-apex">{score}<span className="text-base text-zinc-400">/100</span></p>
-        <p className="text-sm mb-4">{formLabel(score)}</p>
+        <p className="text-sm mb-1">{formLabel(score)}</p>
+        {hr?.today && (
+          <p className="text-xs text-zinc-500 mb-3">
+            Fréquence cardiaque au repos : {hr.today} bpm
+            {hr.base ? ` (habituel : ${hr.base} bpm)` : ' (moyenne habituelle disponible après 3 jours de données)'}
+            {penalty > 0 ? ` · −${penalty} points` : ''}
+          </p>
+        )}
         <Scale label="Sommeil" value={state.sleep} onChange={up('sleep')} />
         <Scale label="Courbatures" value={state.soreness} onChange={up('soreness')} />
         <Scale label="Stress" value={state.stress} onChange={up('stress')} />
