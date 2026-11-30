@@ -1,13 +1,20 @@
 import { db } from '../db/database';
 
-const TABLES = ['profiles', 'exercises', 'sessions', 'sets', 'foods', 'meals', 'recoveries'];
+const TABLES = [
+  'profiles', 'exercises', 'sessions', 'sets', 'foods', 'meals', 'recoveries',
+  'measures', 'water', 'templates', 'plans', 'photos'
+];
 
 export async function exportAll() {
-  const data = { app: 'apex-coach-os', version: 1, exportedAt: Date.now() };
+  const data = { app: 'apex-coach-os', version: 2, exportedAt: Date.now() };
   for (const t of TABLES) data[t] = await db[t].toArray();
-  data.activeProfileId = localStorage.getItem('activeProfileId');
-  data.prices = localStorage.getItem('prices');
-  data.weightLog = localStorage.getItem('weightLog');
+
+  const ls = {};
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k !== 'lastExport') ls[k] = localStorage.getItem(k);
+  }
+  data.localStorage = ls;
 
   const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
@@ -22,15 +29,22 @@ export async function exportAll() {
 export async function importAll(file) {
   const data = JSON.parse(await file.text());
   if (data.app !== 'apex-coach-os') throw new Error('Fichier de sauvegarde invalide.');
+
   await db.transaction('rw', TABLES.map((t) => db[t]), async () => {
     for (const t of TABLES) {
       await db[t].clear();
       if (data[t]?.length) await db[t].bulkAdd(data[t]);
     }
   });
-  if (data.activeProfileId) localStorage.setItem('activeProfileId', data.activeProfileId);
-  if (data.prices) localStorage.setItem('prices', data.prices);
-  if (data.weightLog) localStorage.setItem('weightLog', data.weightLog);
+
+  // Compatibilité avec les anciennes sauvegardes (version 1)
+  const ls = data.localStorage || {};
+  if (data.activeProfileId) ls.activeProfileId = data.activeProfileId;
+  if (data.prices) ls.prices = data.prices;
+  if (data.weightLog) ls.weightLog = data.weightLog;
+  for (const [k, v] of Object.entries(ls)) {
+    if (v !== null && v !== undefined) localStorage.setItem(k, v);
+  }
 }
 
 export function daysSinceExport() {
