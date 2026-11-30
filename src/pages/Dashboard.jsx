@@ -1,3 +1,54 @@
+import { useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db, getActiveProfileId } from '../db/database';
+import { calcTargets, formScore, formLabel, GOALS } from '../utils/coachEngine';
+
+const Scale = ({ label, value, onChange }) => (
+  <div className="mb-3">
+    <div className="flex justify-between text-sm text-zinc-400">
+      <span>{label}</span>
+      <span>{value}/5</span>
+    </div>
+    <input type="range" min="1" max="5" value={value} onChange={(e) => onChange(Number(e.target.value))} className="w-full accent-lime-400" />
+  </div>
+);
+
 export default function Dashboard() {
-  return <h1 className="text-2xl font-black text-apex">Accueil</h1>;
+  const profile = useLiveQuery(async () => {
+    const id = await getActiveProfileId();
+    return id ? db.profiles.get(id) : null;
+  });
+  const [state, setState] = useState({ sleep: 3, soreness: 3, stress: 3 });
+
+  if (!profile) return null;
+
+  const t = calcTargets(profile);
+  const score = formScore(state);
+  const up = (k) => (v) => setState((s) => ({ ...s, [k]: v }));
+
+  return (
+    <div className="space-y-4">
+      <h1 className="text-2xl font-black text-apex">Salut {profile.name}</h1>
+
+      <section className="bg-card border border-line rounded-xl p-4">
+        <p className="text-sm text-zinc-400">Objectif : {GOALS[profile.goal]?.label}</p>
+        <p className="text-4xl font-black mt-1">{t.kcal} <span className="text-base text-zinc-400">kcal / jour</span></p>
+        <div className="grid grid-cols-3 gap-2 mt-4 text-center">
+          <div className="bg-black rounded-lg p-2"><p className="text-xl font-bold">{t.p} g</p><p className="text-xs text-zinc-500">Protéines</p></div>
+          <div className="bg-black rounded-lg p-2"><p className="text-xl font-bold">{t.c} g</p><p className="text-xs text-zinc-500">Glucides</p></div>
+          <div className="bg-black rounded-lg p-2"><p className="text-xl font-bold">{t.f} g</p><p className="text-xs text-zinc-500">Lipides</p></div>
+        </div>
+        <p className="text-xs text-zinc-500 mt-3">Dépense estimée : {t.tdee} kcal</p>
+      </section>
+
+      <section className="bg-card border border-line rounded-xl p-4">
+        <p className="text-sm text-zinc-400">Score de forme</p>
+        <p className="text-4xl font-black text-apex">{score}<span className="text-base text-zinc-400">/100</span></p>
+        <p className="text-sm mb-4">{formLabel(score)}</p>
+        <Scale label="Sommeil" value={state.sleep} onChange={up('sleep')} />
+        <Scale label="Courbatures" value={state.soreness} onChange={up('soreness')} />
+        <Scale label="Stress" value={state.stress} onChange={up('stress')} />
+      </section>
+    </div>
+  );
 }
