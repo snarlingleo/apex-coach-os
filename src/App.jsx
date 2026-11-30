@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { db, getActiveProfileId, seedIfEmpty, requestPersistence } from './db/database';
 import { seed } from './db/seedData';
 import BottomNav from './components/layout/BottomNav';
+import Banners from './components/ui/Banners';
 import OnboardingWizard from './components/onboarding/OnboardingWizard';
 import Dashboard from './pages/Dashboard';
 import GymPage from './pages/GymPage';
@@ -43,6 +44,7 @@ export default function App() {
   return (
     <div className="min-h-full flex flex-col">
       <main className="flex-1 p-4 pt-safe pb-24">
+        <Banners onGoProfile={() => setTab('profile')} />
         <Page />
       </main>
       <BottomNav active={tab} onChange={setTab} />
