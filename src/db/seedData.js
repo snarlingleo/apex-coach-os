@@ -9,7 +9,20 @@ export const seed = {
     { name: 'Développé militaire', muscle: 'Épaules', equipment: 'Barre' },
     { name: 'Élévations latérales', muscle: 'Épaules', equipment: 'Haltères' },
     { name: 'Curl biceps', muscle: 'Biceps', equipment: 'Haltères' },
-    { name: 'Extensions triceps poulie', muscle: 'Triceps', equipment: 'Poulie' }
+    { name: 'Extensions triceps poulie', muscle: 'Triceps', equipment: 'Poulie' },
+    { name: 'Dips', muscle: 'Pectoraux', equipment: 'Poids du corps' },
+    { name: 'Tirage vertical', muscle: 'Dos', equipment: 'Poulie' },
+    { name: 'Rowing haltère', muscle: 'Dos', equipment: 'Haltères' },
+    { name: 'Presse à cuisses', muscle: 'Jambes', equipment: 'Machine' },
+    { name: 'Fentes bulgares', muscle: 'Jambes', equipment: 'Haltères' },
+    { name: 'Leg curl', muscle: 'Ischios', equipment: 'Machine' },
+    { name: 'Leg extension', muscle: 'Quadriceps', equipment: 'Machine' },
+    { name: 'Mollets debout', muscle: 'Mollets', equipment: 'Machine' },
+    { name: 'Oiseau haltères', muscle: 'Épaules', equipment: 'Haltères' },
+    { name: 'Curl marteau', muscle: 'Biceps', equipment: 'Haltères' },
+    { name: 'Barre au front', muscle: 'Triceps', equipment: 'Barre EZ' },
+    { name: 'Hip thrust', muscle: 'Fessiers', equipment: 'Barre' },
+    { name: 'Gainage', muscle: 'Abdominaux', equipment: 'Poids du corps' }
   ],
   foods: [
     { name: 'Blanc de poulet (cru)', kcal: 110, p: 23, c: 0, f: 1.5, halal: 'a-verifier' },
@@ -17,7 +30,24 @@ export const seed = {
     { name: 'Riz basmati (cru)', kcal: 350, p: 8, c: 77, f: 0.6, halal: 'oui' },
     { name: 'Flocons d’avoine', kcal: 370, p: 13, c: 60, f: 7, halal: 'oui' },
     { name: 'Thon au naturel', kcal: 110, p: 25, c: 0, f: 1, halal: 'oui' },
-    { name: 'Skyr nature', kcal: 63, p: 11, c: 4, f: 0.2, halal: 'a-verifier' }
+    { name: 'Skyr nature', kcal: 63, p: 11, c: 4, f: 0.2, halal: 'a-verifier' },
+    { name: 'Pâtes complètes (crues)', kcal: 350, p: 13, c: 66, f: 2.5, halal: 'oui' },
+    { name: 'Pommes de terre', kcal: 77, p: 2, c: 17, f: 0.1, halal: 'oui' },
+    { name: 'Patate douce', kcal: 86, p: 1.6, c: 20, f: 0.1, halal: 'oui' },
+    { name: 'Lentilles (crues)', kcal: 350, p: 25, c: 60, f: 1.1, halal: 'oui' },
+    { name: 'Pois chiches (cuits)', kcal: 164, p: 8.9, c: 27, f: 2.6, halal: 'oui' },
+    { name: 'Dinde (escalope, crue)', kcal: 105, p: 24, c: 0, f: 1, halal: 'a-verifier' },
+    { name: 'Bœuf haché 5 % (cru)', kcal: 125, p: 21, c: 0, f: 5, halal: 'a-verifier' },
+    { name: 'Saumon (cru)', kcal: 200, p: 20, c: 0, f: 13, halal: 'oui' },
+    { name: 'Fromage blanc 0 %', kcal: 46, p: 8, c: 4, f: 0.2, halal: 'a-verifier' },
+    { name: 'Lait demi-écrémé', kcal: 46, p: 3.2, c: 4.8, f: 1.6, halal: 'oui' },
+    { name: 'Banane', kcal: 89, p: 1.1, c: 23, f: 0.3, halal: 'oui' },
+    { name: 'Pomme', kcal: 52, p: 0.3, c: 14, f: 0.2, halal: 'oui' },
+    { name: 'Amandes', kcal: 579, p: 21, c: 22, f: 50, halal: 'oui' },
+    { name: 'Beurre de cacahuète', kcal: 600, p: 25, c: 14, f: 50, halal: 'oui' },
+    { name: 'Huile d’olive', kcal: 884, p: 0, c: 0, f: 100, halal: 'oui' },
+    { name: 'Pain complet', kcal: 250, p: 9, c: 45, f: 3, halal: 'oui' },
+    { name: 'Brocoli', kcal: 34, p: 2.8, c: 7, f: 0.4, halal: 'oui' }
   ],
   halalKeywords: ['porc', 'jambon', 'lard', 'gélatine', 'alcool', 'vin', 'bière', 'E120', 'présure']
 };
