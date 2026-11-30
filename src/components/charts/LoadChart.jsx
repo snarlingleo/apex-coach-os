@@ -12,7 +12,8 @@ export default function LoadChart() {
 
   const data = useLiveQuery(async () => {
     if (!exId) return [];
-    const sets = await db.sets.where('exerciseId').equals(Number(exId)).toArray();
+    const all = await db.sets.where('exerciseId').equals(Number(exId)).toArray();
+    const sets = all.filter((s) => !s.warmup);
     const byDay = {};
     for (const s of sets) {
       const d = dayKey(new Date(s.date));
