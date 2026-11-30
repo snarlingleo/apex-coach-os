@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { db, setActiveProfileId } from '../../db/database';
 import { GOALS } from '../../utils/coachEngine';
+import { LIMITS } from '../../utils/limits';
+import NumField from '../ui/NumField';
 
 const empty = { name: '', sex: 'M', age: 25, height: 175, weight: 75, level: 'beginner', goal: 'mass', days: 4 };
-
 const field = 'w-full bg-card border border-line rounded-lg p-3 text-white';
 
 export default function OnboardingWizard({ onDone }) {
@@ -11,7 +12,6 @@ export default function OnboardingWizard({ onDone }) {
   const [form, setForm] = useState(empty);
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
-  const num = (k) => (e) => set(k, Number(e.target.value));
 
   async function finish() {
     const id = await db.profiles.add({ ...form, createdAt: Date.now() });
@@ -31,11 +31,11 @@ export default function OnboardingWizard({ onDone }) {
     </div>,
     <div key="1" className="space-y-3">
       <label className="block text-sm text-zinc-400">Âge</label>
-      <input type="number" className={field} value={form.age} onChange={num('age')} />
+      <NumField className={field} value={form.age} min={LIMITS.age} max={LIMITS.age} onCommit={(v) => set('age', v)} />
       <label className="block text-sm text-zinc-400">Taille (cm)</label>
-      <input type="number" className={field} value={form.height} onChange={num('height')} />
+      <NumField className={field} value={form.height} min={LIMITS.height} max={LIMITS.height} onCommit={(v) => set('height', v)} />
       <label className="block text-sm text-zinc-400">Poids (kg)</label>
-      <input type="number" className={field} value={form.weight} onChange={num('weight')} />
+      <NumField className={field} value={form.weight} min={LIMITS.weight} max={LIMITS.weight} onCommit={(v) => set('weight', v)} />
     </div>,
     <div key="2" className="space-y-3">
       <label className="block text-sm text-zinc-400">Niveau</label>
@@ -51,7 +51,7 @@ export default function OnboardingWizard({ onDone }) {
         ))}
       </select>
       <label className="block text-sm text-zinc-400">Jours d'entraînement par semaine</label>
-      <select className={field} value={form.days} onChange={num('days')}>
+      <select className={field} value={form.days} onChange={(e) => set('days', Number(e.target.value))}>
         {[2, 3, 4, 5, 6].map((d) => (
           <option key={d} value={d}>{d}</option>
         ))}
