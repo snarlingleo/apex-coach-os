@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { db, setActiveProfileId } from '../../db/database';
 import { GOALS } from '../../utils/coachEngine';
-import { LIMITS } from '../../utils/limits';
 import NumField from '../ui/NumField';
 
 const empty = { name: '', sex: 'M', age: 25, height: 175, weight: 75, level: 'beginner', goal: 'mass', days: 4 };
@@ -30,12 +29,12 @@ export default function OnboardingWizard({ onDone }) {
       </select>
     </div>,
     <div key="1" className="space-y-3">
-      <label className="block text-sm text-zinc-400">Âge</label>
-      <NumField className={field} value={form.age} min={LIMITS.age} max={LIMITS.age} onCommit={(v) => set('age', v)} />
-      <label className="block text-sm text-zinc-400">Taille (cm)</label>
-      <NumField className={field} value={form.height} min={LIMITS.height} max={LIMITS.height} onCommit={(v) => set('height', v)} />
-      <label className="block text-sm text-zinc-400">Poids (kg)</label>
-      <NumField className={field} value={form.weight} min={LIMITS.weight} max={LIMITS.weight} onCommit={(v) => set('weight', v)} />
+      <label className="block text-sm text-zinc-400">Âge (14 à 100)</label>
+      <NumField className={field} value={form.age} min={14} max={100} onCommit={(v) => set('age', v)} />
+      <label className="block text-sm text-zinc-400">Taille en cm (120 à 230)</label>
+      <NumField className={field} value={form.height} min={120} max={230} onCommit={(v) => set('height', v)} />
+      <label className="block text-sm text-zinc-400">Poids en kg (30 à 250)</label>
+      <NumField className={field} value={form.weight} min={30} max={250} onCommit={(v) => set('weight', v)} />
     </div>,
     <div key="2" className="space-y-3">
       <label className="block text-sm text-zinc-400">Niveau</label>
