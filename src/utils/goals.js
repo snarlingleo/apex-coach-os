@@ -1,13 +1,15 @@
-const KEY = 'goals';
+import { scopedKey } from './scoped';
+
+const BASE = 'goals';
 
 export function getGoals() {
   try {
-    return JSON.parse(localStorage.getItem(KEY)) || {};
+    return JSON.parse(localStorage.getItem(scopedKey(BASE))) || {};
   } catch {
     return {};
   }
 }
 
 export function saveGoals(g) {
-  localStorage.setItem(KEY, JSON.stringify(g));
+  localStorage.setItem(scopedKey(BASE), JSON.stringify(g));
 }
