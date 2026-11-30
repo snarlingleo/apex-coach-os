@@ -5,17 +5,26 @@ const TABLES = [
   'measures', 'water', 'templates', 'plans', 'photos'
 ];
 
-export async function exportAll() {
+const EXCLUDED = new Set([
+  'lastExport', 'lastAutoBackup', 'autoBackup',
+  'pinHash', 'pinSalt', 'pinFails', 'pinLockUntil', 'activeSessionId'
+]);
+
+export async function buildBackup() {
   const data = { app: 'apex-coach-os', version: 2, exportedAt: Date.now() };
   for (const t of TABLES) data[t] = await db[t].toArray();
 
   const ls = {};
   for (let i = 0; i < localStorage.length; i++) {
     const k = localStorage.key(i);
-    if (k !== 'lastExport') ls[k] = localStorage.getItem(k);
+    if (!EXCLUDED.has(k)) ls[k] = localStorage.getItem(k);
   }
   data.localStorage = ls;
+  return data;
+}
 
+export async function exportAll() {
+  const data = await buildBackup();
   const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -43,8 +52,9 @@ export async function importAll(file) {
   if (data.prices) ls.prices = data.prices;
   if (data.weightLog) ls.weightLog = data.weightLog;
   for (const [k, v] of Object.entries(ls)) {
-    if (v !== null && v !== undefined) localStorage.setItem(k, v);
+    if (v !== null && v !== undefined && !EXCLUDED.has(k)) localStorage.setItem(k, v);
   }
+  localStorage.removeItem('activeSessionId');
 }
 
 export function daysSinceExport() {
