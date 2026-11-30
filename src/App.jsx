@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { seedIfEmpty, requestPersistence } from './db/database';
+import { db, getActiveProfileId, seedIfEmpty, requestPersistence } from './db/database';
 import { seed } from './db/seedData';
 import BottomNav from './components/layout/BottomNav';
+import OnboardingWizard from './components/onboarding/OnboardingWizard';
 import Dashboard from './pages/Dashboard';
 import GymPage from './pages/GymPage';
 import NutritionPage from './pages/NutritionPage';
@@ -18,11 +19,24 @@ const PAGES = {
 
 export default function App() {
   const [tab, setTab] = useState('home');
+  const [ready, setReady] = useState(false);
+  const [hasProfile, setHasProfile] = useState(false);
+
+  async function check() {
+    const id = await getActiveProfileId();
+    const p = id ? await db.profiles.get(id) : null;
+    setHasProfile(Boolean(p));
+    setReady(true);
+  }
 
   useEffect(() => {
     seedIfEmpty(seed);
     requestPersistence();
+    check();
   }, []);
+
+  if (!ready) return null;
+  if (!hasProfile) return <OnboardingWizard onDone={check} />;
 
   const Page = PAGES[tab];
 
