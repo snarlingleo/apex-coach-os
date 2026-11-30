@@ -5,7 +5,10 @@ import ActiveSession from '../components/workout/ActiveSession';
 import PlateCalculator from '../components/workout/PlateCalculator';
 
 export default function GymPage() {
-  const [sessionId, setSessionId] = useState(null);
+  const [sessionId, setSessionId] = useState(() => {
+    const v = Number(localStorage.getItem('activeSessionId'));
+    return v || null;
+  });
 
   const history = useLiveQuery(async () => {
     const id = await getActiveProfileId();
@@ -18,7 +21,15 @@ export default function GymPage() {
   async function start() {
     const profileId = await getActiveProfileId();
     const id = await db.sessions.add({ profileId, date: Date.now() });
+    localStorage.setItem('activeSessionId', String(id));
     setSessionId(id);
+  }
+
+  async function finish() {
+    const count = await db.sets.where('sessionId').equals(sessionId).count();
+    if (count === 0) await db.sessions.delete(sessionId);
+    localStorage.removeItem('activeSessionId');
+    setSessionId(null);
   }
 
   async function remove(id) {
@@ -26,7 +37,7 @@ export default function GymPage() {
     await db.sessions.delete(id);
   }
 
-  if (sessionId) return <ActiveSession sessionId={sessionId} onFinish={() => setSessionId(null)} />;
+  if (sessionId) return <ActiveSession sessionId={sessionId} onFinish={finish} />;
 
   return (
     <div className="space-y-4">
