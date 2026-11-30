@@ -1,10 +1,28 @@
-// Format attendu : première ligne "date,sleep", puis une ligne par nuit (ex. 2026-11-30,7.5)
+// Format : première ligne "date,sleep" (colonne facultative "rhr" = fréquence cardiaque au repos)
+// Exemple : 2026-11-30,7.5,58
+const num = (v) => Number(String(v ?? '').trim().replace(',', '.'));
+
 export function parseZeppCsv(text) {
-  const lines = text.trim().split(/\r?\n/).slice(1);
-  return lines
-    .map((l) => l.split(/[,;]/))
-    .filter((c) => c.length >= 2 && !isNaN(Number(c[1].replace(',', '.'))))
-    .map((c) => ({ date: c[0].trim(), sleepHours: Number(c[1].replace(',', '.')) }));
+  const lines = text.trim().split(/\r?\n/);
+  if (lines.length < 2) return [];
+  const head = lines[0].split(/[,;]/).map((h) => h.trim().toLowerCase());
+  const iDate = head.indexOf('date') >= 0 ? head.indexOf('date') : 0;
+  const iSleep = head.indexOf('sleep') >= 0 ? head.indexOf('sleep') : 1;
+  const iRhr = head.findIndex((h) => h === 'rhr' || h === 'hr');
+
+  const rows = [];
+  for (const l of lines.slice(1)) {
+    const c = l.split(/[,;]/);
+    const sleepHours = num(c[iSleep]);
+    if (!c[iDate] || !isFinite(sleepHours) || c[iSleep] === undefined || String(c[iSleep]).trim() === '') continue;
+    const row = { date: c[iDate].trim(), sleepHours };
+    if (iRhr >= 0) {
+      const r = num(c[iRhr]);
+      if (isFinite(r) && r > 0) row.rhr = r;
+    }
+    rows.push(row);
+  }
+  return rows;
 }
 
 // Convertit des heures de sommeil en note de 1 à 5
