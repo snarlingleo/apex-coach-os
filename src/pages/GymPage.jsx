@@ -1,3 +1,4 @@
+import LoadChart from '../components/charts/LoadChart';
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, getActiveProfileId } from '../db/database';
@@ -47,6 +48,7 @@ export default function GymPage() {
       </button>
 
       <PlateCalculator />
+      <LoadChart />
 
       <section className="bg-card border border-line rounded-xl p-4">
         <p className="text-sm text-zinc-400 mb-2">Historique</p>
