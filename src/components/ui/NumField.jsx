@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react';
 
 export default function NumField({ value, onCommit, min, max, className }) {
-  const [txt, setTxt] = useState(String(value));
+  const safe = Number.isFinite(Number(value)) ? value : min;
+  const [txt, setTxt] = useState(String(safe));
 
   useEffect(() => {
-    setTxt(String(value));
-  }, [value]);
+    setTxt(String(Number.isFinite(Number(value)) ? value : min));
+  }, [value, min]);
 
   function commit() {
     let n = Number(txt.replace(',', '.'));
-    if (txt.trim() === '' || !isFinite(n)) n = value;
+    if (txt.trim() === '' || !isFinite(n)) n = safe;
     n = Math.min(max, Math.max(min, n));
     setTxt(String(n));
     if (n !== value) onCommit(n);
