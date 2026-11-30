@@ -7,10 +7,10 @@
 /* Zones tactiles confortables */
 :where(button) { min-height: 44px; min-width: 44px; }
 :where(select) { min-height: 44px; }
-:where(input[type='checkbox']) { width: 20px; height: 20px; min-height: 0; flex-shrink: 0; }
+:where(input[type='checkbox'], input[type='radio']) { width: 20px; height: 20px; min-height: 0; min-width: 0; flex-shrink: 0; }
 
 /* 16 px minimum : évite le zoom automatique de Safari sur iPhone */
-:where(input:not([type='checkbox']):not([type='range']):not([type='file']), select, textarea) {
+:where(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']), select, textarea) {
   font-size: 16px;
 }
 
@@ -24,14 +24,15 @@
 :where(button):active:not(:disabled) { transform: scale(0.97); }
 :where(button) { transition: transform 0.08s ease, opacity 0.15s ease; }
 
-/* Transition entre onglets */
+/* Transitions */
 .page-enter { animation: pageIn 0.18s ease-out; }
+.toast { animation: pageIn 0.18s ease-out; }
 @keyframes pageIn {
   from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: none; }
 }
 
-/* Boîte de confirmation */
+/* Boîtes de dialogue */
 .dlg-backdrop {
   position: fixed; inset: 0; z-index: 100;
   background: rgba(0, 0, 0, 0.7);
@@ -43,8 +44,45 @@
   background: #0d0d0d; border: 1px solid #1f1f1f; border-radius: 16px; padding: 20px;
 }
 
-/* Défilement fluide, sauf si l'utilisateur demande moins d'animations */
+/* Schéma des muscles */
+.mm-base rect, .mm-base circle { fill: #1f1f1f; }
+.mm-hot rect { fill: #c6ff00; }
+
+/* Barre de navigation */
+nav[aria-label='Navigation principale'] { z-index: 50; }
+
 html { scroll-behavior: smooth; }
+
+/* ---------- Thème clair ---------- */
+html.light, html.light body, html.light #root { background: #fafafa; color: #18181b; }
+html.light .bg-black { background-color: #f1f1f3; }
+html.light .bg-card { background-color: #ffffff; }
+html.light .border-line { border-color: #dcdce0; }
+html.light .text-white { color: #18181b; }
+html.light .text-zinc-300 { color: #3f3f46; }
+html.light .text-zinc-400 { color: #52525b; }
+html.light .text-zinc-500 { color: #66666f; }
+html.light .text-zinc-600 { color: #8a8a93; }
+html.light .text-apex { color: #4d6b00; }
+html.light .border-apex { border-color: #6b9000; }
+html.light .text-red-400 { color: #dc2626; }
+html.light .text-green-400 { color: #15803d; }
+html.light .bg-apex { background-color: #c6ff00; color: #000; }
+html.light .bg-red-500.text-white { color: #fff; }
+html.light .bg-apex .text-black, html.light .text-black { color: #000; }
+html.light .dlg-box { background: #ffffff; border-color: #dcdce0; }
+html.light .toast { box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15); }
+html.light .mm-base rect, html.light .mm-base circle { fill: #d4d4d8; }
+html.light .mm-hot rect { fill: #6b9000; }
+html.light input, html.light select, html.light textarea { color-scheme: light; }
+
+/* Graphiques */
+html.light .recharts-cartesian-grid line { stroke: #e4e4e7; }
+html.light .recharts-default-tooltip { background: #ffffff !important; border-color: #dcdce0 !important; color: #18181b; }
+html.light .recharts-line-curve[stroke='#c6ff00'] { stroke: #5a7d00; }
+html.light .recharts-bar-rectangle path { fill: #5a7d00; }
+html.light .recharts-text { fill: #52525b; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
