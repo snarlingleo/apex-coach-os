@@ -1,9 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { db, getActiveProfileId, seedIfEmpty, requestPersistence } from './db/database';
 import { seed } from './db/seedData';
+import { hasPin } from './utils/pin';
+import { startAutoBackup } from './utils/autoBackup';
 import BottomNav from './components/layout/BottomNav';
 import Banners from './components/ui/Banners';
 import ReminderBanner from './components/ui/ReminderBanner';
+import PinLock from './components/ui/PinLock';
 import OnboardingWizard from './components/onboarding/OnboardingWizard';
 import Dashboard from './pages/Dashboard';
 import GymPage from './pages/GymPage';
@@ -19,10 +22,15 @@ const PAGES = {
   profile: ProfilePage
 };
 
+const LOCK_AFTER_MS = 5 * 60 * 1000;
+
 export default function App() {
   const [tab, setTab] = useState('home');
   const [ready, setReady] = useState(false);
   const [hasProfile, setHasProfile] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [locked, setLocked] = useState(() => hasPin());
+  const hiddenAt = useRef(0);
 
   async function check() {
     const id = await getActiveProfileId();
@@ -35,9 +43,29 @@ export default function App() {
     seedIfEmpty(seed);
     requestPersistence();
     check();
+    return startAutoBackup();
+  }, []);
+
+  useEffect(() => {
+    const onNew = () => setCreating(true);
+    const onVis = () => {
+      if (document.visibilityState === 'hidden') {
+        hiddenAt.current = Date.now();
+      } else if (hiddenAt.current && hasPin() && Date.now() - hiddenAt.current > LOCK_AFTER_MS) {
+        setLocked(true);
+      }
+    };
+    window.addEventListener('apex-new-profile', onNew);
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      window.removeEventListener('apex-new-profile', onNew);
+      document.removeEventListener('visibilitychange', onVis);
+    };
   }, []);
 
   if (!ready) return null;
+  if (locked) return <PinLock onUnlock={() => setLocked(false)} />;
+  if (creating) return <OnboardingWizard onDone={() => location.reload()} onCancel={() => setCreating(false)} />;
   if (!hasProfile) return <OnboardingWizard onDone={check} />;
 
   const Page = PAGES[tab];
