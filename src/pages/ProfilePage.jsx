@@ -9,6 +9,10 @@ import NumField from '../components/ui/NumField';
 import MeasuresTracker from '../components/body/MeasuresTracker';
 import PhotoGallery from '../components/body/PhotoGallery';
 import ReminderSettings from '../components/body/ReminderSettings';
+import ProfileManager from '../components/body/ProfileManager';
+import PinSettings from '../components/body/PinSettings';
+import AutoBackup from '../components/body/AutoBackup';
+import CsvExport from '../components/body/CsvExport';
 
 const field = 'w-full bg-card border border-line rounded-lg p-3 text-white';
 
@@ -90,12 +94,13 @@ export default function ProfilePage() {
         ))}
       </select>
 
+      <ProfileManager currentId={profile.id} />
       <ReminderSettings />
       <MeasuresTracker profileId={profile.id} />
       <PhotoGallery profileId={profile.id} />
 
       <section className="bg-card border border-line rounded-xl p-4 space-y-3 mt-4">
-        <p className="text-sm text-zinc-400">Sauvegarde</p>
+        <p className="text-sm text-zinc-400">Sauvegarde manuelle</p>
         <button
           onClick={async () => { await exportAll(); setMsg('Sauvegarde exportée.'); }}
           className="w-full p-3 rounded-lg bg-apex text-black font-bold"
@@ -105,6 +110,10 @@ export default function ProfilePage() {
         <label className="block text-xs text-zinc-500">Restaurer une sauvegarde</label>
         <input type="file" accept="application/json,.json" onChange={onImport} className="text-sm" />
       </section>
+
+      <AutoBackup />
+      <CsvExport profileId={profile.id} />
+      <PinSettings />
 
       <section className="bg-card border border-line rounded-xl p-4 space-y-2">
         <p className="text-sm text-zinc-400">Import Zepp (CSV : date,sleep, et rhr en option)</p>
