@@ -2,7 +2,7 @@ import Dexie from 'dexie';
 
 export const db = new Dexie('ApexCoachOS');
 
-db.version(1).stores({
+const V1 = {
   profiles: '++id, name',
   exercises: '++id, name, muscle, equipment',
   sessions: '++id, profileId, date',
@@ -10,6 +10,18 @@ db.version(1).stores({
   foods: '++id, name, halal',
   meals: '++id, profileId, date',
   recoveries: '++id, profileId, date'
+};
+
+db.version(1).stores(V1);
+
+// Version 2 : nouvelles tables pour les lots 13 à 18 (les données existantes sont conservées)
+db.version(2).stores({
+  ...V1,
+  measures: '++id, profileId, date',
+  water: '++id, profileId, date',
+  templates: '++id, name',
+  plans: '++id, profileId, day',
+  photos: '++id, profileId, date'
 });
 
 export async function getActiveProfileId() {
@@ -21,6 +33,7 @@ export function setActiveProfileId(id) {
   localStorage.setItem('activeProfileId', String(id));
 }
 
+// Ajoute uniquement les éléments absents (comparaison par nom) : pas de doublons
 export async function seedIfEmpty(seed) {
   const exNames = new Set((await db.exercises.toArray()).map((e) => e.name));
   const newEx = seed.exercises.filter((e) => !exNames.has(e.name));
