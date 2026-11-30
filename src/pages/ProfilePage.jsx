@@ -1,3 +1,4 @@
+import { saveWeight } from '../utils/weightLog';
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, getActiveProfileId } from '../db/database';
@@ -54,6 +55,12 @@ export default function ProfilePage() {
       <input type="number" className={field} value={profile.height} onChange={num('height')} />
       <label className="block text-sm text-zinc-400">Poids (kg)</label>
       <input type="number" className={field} value={profile.weight} onChange={num('weight')} />
+      <button
+        onClick={() => { saveWeight(profile.weight); setMsg('Pesée du jour enregistrée.'); }}
+        className="w-full p-3 rounded-lg border border-apex text-apex font-bold"
+      >
+        Enregistrer la pesée du jour
+      </button>
       <label className="block text-sm text-zinc-400">Objectif</label>
       <select className={field} value={profile.goal} onChange={(e) => update('goal', e.target.value)}>
         {Object.entries(GOALS).map(([k, g]) => (
