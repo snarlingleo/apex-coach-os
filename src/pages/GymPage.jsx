@@ -1,3 +1,55 @@
+import { useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db, getActiveProfileId } from '../db/database';
+import ActiveSession from '../components/workout/ActiveSession';
+import PlateCalculator from '../components/workout/PlateCalculator';
+
 export default function GymPage() {
-  return <h1 className="text-2xl font-black text-apex">Salle</h1>;
+  const [sessionId, setSessionId] = useState(null);
+
+  const history = useLiveQuery(async () => {
+    const id = await getActiveProfileId();
+    const list = await db.sessions.where('profileId').equals(id).reverse().sortBy('date');
+    return Promise.all(
+      list.map(async (s) => ({ ...s, count: await db.sets.where('sessionId').equals(s.id).count() }))
+    );
+  }, []);
+
+  async function start() {
+    const profileId = await getActiveProfileId();
+    const id = await db.sessions.add({ profileId, date: Date.now() });
+    setSessionId(id);
+  }
+
+  async function remove(id) {
+    await db.sets.where('sessionId').equals(id).delete();
+    await db.sessions.delete(id);
+  }
+
+  if (sessionId) return <ActiveSession sessionId={sessionId} onFinish={() => setSessionId(null)} />;
+
+  return (
+    <div className="space-y-4">
+      <h1 className="text-2xl font-black text-apex">Salle</h1>
+      <button onClick={start} className="w-full p-4 rounded-xl bg-apex text-black font-black text-lg">
+        Démarrer une séance
+      </button>
+
+      <PlateCalculator />
+
+      <section className="bg-card border border-line rounded-xl p-4">
+        <p className="text-sm text-zinc-400 mb-2">Historique</p>
+        {history?.length === 0 && <p className="text-sm text-zinc-500">Aucune séance enregistrée.</p>}
+        <ul className="space-y-2 text-sm">
+          {history?.map((s) => (
+            <li key={s.id} className="flex justify-between items-center">
+              <span>{new Date(s.date).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}</span>
+              <span className="text-zinc-400">{s.count} séries</span>
+              <button onClick={() => remove(s.id)} className="text-red-400 text-xs">Supprimer</button>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  );
 }
