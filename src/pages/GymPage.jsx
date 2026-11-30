@@ -1,9 +1,10 @@
-import LoadChart from '../components/charts/LoadChart';
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, getActiveProfileId } from '../db/database';
 import ActiveSession from '../components/workout/ActiveSession';
 import PlateCalculator from '../components/workout/PlateCalculator';
+import LoadChart from '../components/charts/LoadChart';
+import ConfirmButton from '../components/ui/ConfirmButton';
 
 export default function GymPage() {
   const [sessionId, setSessionId] = useState(() => {
@@ -15,7 +16,10 @@ export default function GymPage() {
     const id = await getActiveProfileId();
     const list = await db.sessions.where('profileId').equals(id).reverse().sortBy('date');
     return Promise.all(
-      list.map(async (s) => ({ ...s, count: await db.sets.where('sessionId').equals(s.id).count() }))
+      list.map(async (s) => {
+        const sets = await db.sets.where('sessionId').equals(s.id).toArray();
+        return { ...s, count: sets.filter((x) => !x.warmup).length };
+      })
     );
   }, []);
 
@@ -58,7 +62,10 @@ export default function GymPage() {
             <li key={s.id} className="flex justify-between items-center">
               <span>{new Date(s.date).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}</span>
               <span className="text-zinc-400">{s.count} séries</span>
-              <button onClick={() => remove(s.id)} className="text-red-400 text-xs">Supprimer</button>
+              <ConfirmButton
+                onConfirm={() => remove(s.id)}
+                message="Supprimer cette séance et toutes ses séries ?"
+              />
             </li>
           ))}
         </ul>
