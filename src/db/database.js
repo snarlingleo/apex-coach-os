@@ -22,8 +22,13 @@ export function setActiveProfileId(id) {
 }
 
 export async function seedIfEmpty(seed) {
-  if ((await db.exercises.count()) === 0) await db.exercises.bulkAdd(seed.exercises);
-  if ((await db.foods.count()) === 0) await db.foods.bulkAdd(seed.foods);
+  const exNames = new Set((await db.exercises.toArray()).map((e) => e.name));
+  const newEx = seed.exercises.filter((e) => !exNames.has(e.name));
+  if (newEx.length) await db.exercises.bulkAdd(newEx);
+
+  const foodNames = new Set((await db.foods.toArray()).map((f) => f.name));
+  const newFoods = seed.foods.filter((f) => !foodNames.has(f.name));
+  if (newFoods.length) await db.foods.bulkAdd(newFoods);
 }
 
 export async function requestPersistence() {
