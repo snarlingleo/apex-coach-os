@@ -6,6 +6,8 @@ import { exportAll, importAll } from '../utils/backupManager';
 import { parseZeppCsv, sleepToScore } from '../utils/zeppParser';
 import { saveWeight } from '../utils/weightLog';
 import NumField from '../components/ui/NumField';
+import MeasuresTracker from '../components/body/MeasuresTracker';
+import PhotoGallery from '../components/body/PhotoGallery';
 
 const field = 'w-full bg-card border border-line rounded-lg p-3 text-white';
 
@@ -35,10 +37,18 @@ export default function ProfilePage() {
 
   async function onZepp(e) {
     const file = e.target.files[0];
+    e.target.value = '';
     if (!file) return;
     const rows = parseZeppCsv(await file.text());
     for (const r of rows) {
-      await db.recoveries.add({ profileId: profile.id, date: r.date, sleep: sleepToScore(r.sleepHours), sleepHours: r.sleepHours });
+      const values = { sleep: sleepToScore(r.sleepHours), sleepHours: r.sleepHours };
+      if (r.rhr) values.rhr = r.rhr;
+      const existing = await db.recoveries
+        .where('profileId').equals(profile.id)
+        .filter((x) => x.date === r.date)
+        .first();
+      if (existing) await db.recoveries.update(existing.id, values);
+      else await db.recoveries.add({ profileId: profile.id, date: r.date, ...values });
     }
     setMsg(`${rows.length} nuit(s) importée(s).`);
   }
@@ -79,6 +89,9 @@ export default function ProfilePage() {
         ))}
       </select>
 
+      <MeasuresTracker profileId={profile.id} />
+      <PhotoGallery profileId={profile.id} />
+
       <section className="bg-card border border-line rounded-xl p-4 space-y-3 mt-4">
         <p className="text-sm text-zinc-400">Sauvegarde</p>
         <button
@@ -92,7 +105,7 @@ export default function ProfilePage() {
       </section>
 
       <section className="bg-card border border-line rounded-xl p-4 space-y-2">
-        <p className="text-sm text-zinc-400">Import Zepp (CSV : date,sleep)</p>
+        <p className="text-sm text-zinc-400">Import Zepp (CSV : date,sleep, et rhr en option)</p>
         <input type="file" accept=".csv,text/csv" onChange={onZepp} className="text-sm" />
       </section>
 
