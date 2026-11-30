@@ -63,6 +63,11 @@ export default function App() {
     };
   }, []);
 
+  // Retour en haut de page à chaque changement d'onglet
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [tab]);
+
   if (!ready) return null;
   if (locked) return <PinLock onUnlock={() => setLocked(false)} />;
   if (creating) return <OnboardingWizard onDone={() => location.reload()} onCancel={() => setCreating(false)} />;
@@ -75,7 +80,9 @@ export default function App() {
       <main className="flex-1 p-4 pt-safe pb-24">
         <Banners onGoProfile={() => setTab('profile')} />
         <ReminderBanner onNavigate={setTab} />
-        <Page />
+        <div key={tab} className="page-enter">
+          <Page />
+        </div>
       </main>
       <BottomNav active={tab} onChange={setTab} />
     </div>
