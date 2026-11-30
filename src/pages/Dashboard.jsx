@@ -3,6 +3,8 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db, getActiveProfileId } from '../db/database';
 import { calcTargets, formScore, formLabel, GOALS } from '../utils/coachEngine';
 import { dayKey } from '../utils/dateUtils';
+import WeightChart from '../components/charts/WeightChart';
+import { getWeights } from '../utils/weightLog';
 
 const Scale = ({ label, value, onChange }) => (
   <div className="mb-3">
@@ -60,6 +62,7 @@ export default function Dashboard() {
   const t = calcTargets(profile);
   const score = formScore(state);
   const up = (k) => (v) => setState((s) => ({ ...s, [k]: v }));
+  const weights = getWeights();
 
   return (
     <div className="space-y-4">
@@ -84,6 +87,7 @@ export default function Dashboard() {
         <Scale label="Courbatures" value={state.soreness} onChange={up('soreness')} />
         <Scale label="Stress" value={state.stress} onChange={up('stress')} />
       </section>
+      <WeightChart data={weights} />
     </div>
   );
 }
