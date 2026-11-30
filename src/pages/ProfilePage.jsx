@@ -8,6 +8,7 @@ import { saveWeight } from '../utils/weightLog';
 import NumField from '../components/ui/NumField';
 import MeasuresTracker from '../components/body/MeasuresTracker';
 import PhotoGallery from '../components/body/PhotoGallery';
+import ReminderSettings from '../components/body/ReminderSettings';
 
 const field = 'w-full bg-card border border-line rounded-lg p-3 text-white';
 
@@ -89,6 +90,7 @@ export default function ProfilePage() {
         ))}
       </select>
 
+      <ReminderSettings />
       <MeasuresTracker profileId={profile.id} />
       <PhotoGallery profileId={profile.id} />
 
