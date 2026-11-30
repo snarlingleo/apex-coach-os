@@ -6,7 +6,7 @@ import NumField from '../ui/NumField';
 const empty = { name: '', sex: 'M', age: 25, height: 175, weight: 75, level: 'beginner', goal: 'mass', days: 4 };
 const field = 'w-full bg-card border border-line rounded-lg p-3 text-white';
 
-export default function OnboardingWizard({ onDone }) {
+export default function OnboardingWizard({ onDone, onCancel }) {
   const [step, setStep] = useState(0);
   const [form, setForm] = useState(empty);
 
@@ -15,6 +15,7 @@ export default function OnboardingWizard({ onDone }) {
   async function finish() {
     const id = await db.profiles.add({ ...form, createdAt: Date.now() });
     setActiveProfileId(id);
+    localStorage.removeItem('activeSessionId');
     onDone();
   }
 
@@ -66,6 +67,11 @@ export default function OnboardingWizard({ onDone }) {
       <p className="text-zinc-400 mt-1 mb-6">Création du profil ({step + 1}/3)</p>
       <div className="flex-1">{steps[step]}</div>
       <div className="flex gap-3 mt-6 pb-safe">
+        {step === 0 && onCancel && (
+          <button onClick={onCancel} className="flex-1 p-3 rounded-lg border border-line text-white">
+            Annuler
+          </button>
+        )}
         {step > 0 && (
           <button onClick={() => setStep(step - 1)} className="flex-1 p-3 rounded-lg border border-line text-white">
             Retour
