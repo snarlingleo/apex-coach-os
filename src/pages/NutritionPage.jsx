@@ -1,16 +1,19 @@
-import { dayKey } from '../utils/dateUtils';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, getActiveProfileId } from '../db/database';
 import { calcTargets } from '../utils/coachEngine';
+import { dayKey } from '../utils/dateUtils';
 import MacroDashboard from '../components/nutrition/MacroDashboard';
 import QuickRecipes from '../components/nutrition/QuickRecipes';
 import FoodLogger from '../components/nutrition/FoodLogger';
+import ConfirmButton from '../components/ui/ConfirmButton';
 
 export default function NutritionPage() {
   const data = useLiveQuery(async () => {
     const id = await getActiveProfileId();
     const profile = id ? await db.profiles.get(id) : null;
-    const meals = id ? await db.meals.where('profileId').equals(id).filter((m) => m.date === dayKey()).toArray() : [];
+    const meals = id
+      ? await db.meals.where('profileId').equals(id).filter((m) => m.date === dayKey()).toArray()
+      : [];
     return { id, profile, meals };
   }, []);
 
@@ -36,10 +39,10 @@ export default function NutritionPage() {
         {data.meals.length === 0 && <p className="text-sm text-zinc-500">Aucun repas enregistré.</p>}
         <ul className="space-y-2 text-sm">
           {data.meals.map((m) => (
-            <li key={m.id} className="flex justify-between items-center">
-              <span>{m.name}</span>
+            <li key={m.id} className="flex justify-between items-center gap-2">
+              <span className="flex-1">{m.name}</span>
               <span className="text-zinc-400">{Math.round(m.kcal)} kcal</span>
-              <button onClick={() => db.meals.delete(m.id)} className="text-red-400 text-xs">Supprimer</button>
+              <ConfirmButton onConfirm={() => db.meals.delete(m.id)} message="Supprimer ce repas ?" />
             </li>
           ))}
         </ul>
