@@ -3,8 +3,10 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db, getActiveProfileId } from '../db/database';
 import { calcTargets, formScore, formLabel, GOALS } from '../utils/coachEngine';
 import { dayKey } from '../utils/dateUtils';
-import WeightChart from '../components/charts/WeightChart';
 import { getWeights } from '../utils/weightLog';
+import WeightChart from '../components/charts/WeightChart';
+import CalorieAdvice from '../components/body/CalorieAdvice';
+import SleepChart from '../components/body/SleepChart';
 
 const Scale = ({ label, value, onChange }) => (
   <div className="mb-3">
@@ -87,7 +89,10 @@ export default function Dashboard() {
         <Scale label="Courbatures" value={state.soreness} onChange={up('soreness')} />
         <Scale label="Stress" value={state.stress} onChange={up('stress')} />
       </section>
+
       <WeightChart data={weights} />
+      <CalorieAdvice profile={profile} weights={weights} kcal={t.kcal} />
+      <SleepChart profileId={profile.id} />
     </div>
   );
 }
