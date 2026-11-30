@@ -1,10 +1,10 @@
-import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, getActiveProfileId } from '../db/database';
 import { GOALS } from '../utils/coachEngine';
 import { exportAll, importAll } from '../utils/backupManager';
 import { parseZeppCsv, sleepToScore } from '../utils/zeppParser';
 import { saveWeight } from '../utils/weightLog';
+import { askConfirm, toast } from '../utils/notify';
 import NumField from '../components/ui/NumField';
 import MeasuresTracker from '../components/body/MeasuresTracker';
 import PhotoGallery from '../components/body/PhotoGallery';
@@ -13,11 +13,11 @@ import ProfileManager from '../components/body/ProfileManager';
 import PinSettings from '../components/body/PinSettings';
 import AutoBackup from '../components/body/AutoBackup';
 import CsvExport from '../components/body/CsvExport';
+import ThemeSettings from '../components/body/ThemeSettings';
 
 const field = 'w-full bg-card border border-line rounded-lg p-3 text-white';
 
 export default function ProfilePage() {
-  const [msg, setMsg] = useState('');
   const profile = useLiveQuery(async () => {
     const id = await getActiveProfileId();
     return id ? db.profiles.get(id) : null;
@@ -29,14 +29,16 @@ export default function ProfilePage() {
 
   async function onImport(e) {
     const file = e.target.files[0];
+    e.target.value = '';
     if (!file) return;
-    if (!window.confirm('Cette action remplace toutes les données actuelles. Continuer ?')) return;
+    const ok = await askConfirm('Cette action remplace toutes les données actuelles. Continuer ?');
+    if (!ok) return;
     try {
       await importAll(file);
-      setMsg('Sauvegarde restaurée. Rechargement…');
-      setTimeout(() => location.reload(), 800);
+      toast('Sauvegarde restaurée. Rechargement…');
+      setTimeout(() => location.reload(), 900);
     } catch (err) {
-      setMsg(err.message);
+      toast(err.message);
     }
   }
 
@@ -55,7 +57,7 @@ export default function ProfilePage() {
       if (existing) await db.recoveries.update(existing.id, values);
       else await db.recoveries.add({ profileId: profile.id, date: r.date, ...values });
     }
-    setMsg(`${rows.length} nuit(s) importée(s).`);
+    toast(`${rows.length} nuit(s) importée(s).`);
   }
 
   return (
@@ -74,7 +76,7 @@ export default function ProfilePage() {
       <label className="block text-sm text-zinc-400">Poids en kg (30 à 250)</label>
       <NumField className={field} value={profile.weight} min={30} max={250} onCommit={(v) => update('weight', v)} />
       <button
-        onClick={() => { saveWeight(profile.weight); setMsg('Pesée du jour enregistrée.'); }}
+        onClick={() => { saveWeight(profile.weight); toast('Pesée du jour enregistrée.'); }}
         className="w-full p-3 rounded-lg border border-apex text-apex font-bold"
       >
         Enregistrer la pesée du jour
@@ -94,6 +96,7 @@ export default function ProfilePage() {
         ))}
       </select>
 
+      <ThemeSettings />
       <ProfileManager currentId={profile.id} />
       <ReminderSettings />
       <MeasuresTracker profileId={profile.id} />
@@ -102,7 +105,7 @@ export default function ProfilePage() {
       <section className="bg-card border border-line rounded-xl p-4 space-y-3 mt-4">
         <p className="text-sm text-zinc-400">Sauvegarde manuelle</p>
         <button
-          onClick={async () => { await exportAll(); setMsg('Sauvegarde exportée.'); }}
+          onClick={async () => { await exportAll(); toast('Sauvegarde exportée.'); }}
           className="w-full p-3 rounded-lg bg-apex text-black font-bold"
         >
           Exporter mes données (JSON)
@@ -119,8 +122,6 @@ export default function ProfilePage() {
         <p className="text-sm text-zinc-400">Import Zepp (CSV : date,sleep, et rhr en option)</p>
         <input type="file" accept=".csv,text/csv" onChange={onZepp} className="text-sm" />
       </section>
-
-      {msg && <p className="text-sm text-apex">{msg}</p>}
     </div>
   );
 }
