@@ -1,6 +1,7 @@
 import { dayKey } from './dateUtils';
+import { scopedKey } from './scoped';
 
-const KEY = 'weightLog';
+const BASE = 'weightLog';
 
 export function toTime(s) {
   const [y, m, d] = s.split('-').map(Number);
@@ -9,7 +10,7 @@ export function toTime(s) {
 
 export function getWeights() {
   try {
-    return JSON.parse(localStorage.getItem(KEY)) || [];
+    return JSON.parse(localStorage.getItem(scopedKey(BASE))) || [];
   } catch {
     return [];
   }
@@ -21,7 +22,7 @@ export function saveWeight(kg) {
   const list = getWeights().filter((w) => w.date !== day);
   list.push({ date: day, kg: Number(kg) });
   list.sort((a, b) => a.date.localeCompare(b.date));
-  localStorage.setItem(KEY, JSON.stringify(list));
+  localStorage.setItem(scopedKey(BASE), JSON.stringify(list));
 }
 
 // Ajoute la moyenne mobile (par défaut sur 7 jours) à chaque pesée
