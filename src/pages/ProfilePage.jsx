@@ -5,7 +5,6 @@ import { GOALS } from '../utils/coachEngine';
 import { exportAll, importAll } from '../utils/backupManager';
 import { parseZeppCsv, sleepToScore } from '../utils/zeppParser';
 import { saveWeight } from '../utils/weightLog';
-import { LIMITS } from '../utils/limits';
 import NumField from '../components/ui/NumField';
 
 const field = 'w-full bg-card border border-line rounded-lg p-3 text-white';
@@ -51,14 +50,14 @@ export default function ProfilePage() {
       <label className="block text-sm text-zinc-400">Prénom</label>
       <input className={field} value={profile.name} onChange={(e) => update('name', e.target.value)} />
 
-      <label className="block text-sm text-zinc-400">Âge ({LIMITS.age}–{LIMITS.age})</label>
-      <NumField className={field} value={profile.age} min={LIMITS.age} max={LIMITS.age} onCommit={(v) => update('age', v)} />
+      <label className="block text-sm text-zinc-400">Âge (14 à 100)</label>
+      <NumField className={field} value={profile.age} min={14} max={100} onCommit={(v) => update('age', v)} />
 
-      <label className="block text-sm text-zinc-400">Taille en cm ({LIMITS.height}–{LIMITS.height})</label>
-      <NumField className={field} value={profile.height} min={LIMITS.height} max={LIMITS.height} onCommit={(v) => update('height', v)} />
+      <label className="block text-sm text-zinc-400">Taille en cm (120 à 230)</label>
+      <NumField className={field} value={profile.height} min={120} max={230} onCommit={(v) => update('height', v)} />
 
-      <label className="block text-sm text-zinc-400">Poids en kg ({LIMITS.weight}–{LIMITS.weight})</label>
-      <NumField className={field} value={profile.weight} min={LIMITS.weight} max={LIMITS.weight} onCommit={(v) => update('weight', v)} />
+      <label className="block text-sm text-zinc-400">Poids en kg (30 à 250)</label>
+      <NumField className={field} value={profile.weight} min={30} max={250} onCommit={(v) => update('weight', v)} />
       <button
         onClick={() => { saveWeight(profile.weight); setMsg('Pesée du jour enregistrée.'); }}
         className="w-full p-3 rounded-lg border border-apex text-apex font-bold"
