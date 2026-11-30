@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, setActiveProfileId } from '../../db/database';
+import { askConfirm, toast } from '../../utils/notify';
 
 export default function ProfileManager({ currentId }) {
   const profiles = useLiveQuery(() => db.profiles.toArray(), []);
@@ -11,7 +12,8 @@ export default function ProfileManager({ currentId }) {
   }
 
   async function remove(p) {
-    if (!window.confirm(`Supprimer le profil « ${p.name} » et toutes ses données ? Action définitive.`)) return;
+    const ok = await askConfirm(`Supprimer le profil « ${p.name} » et toutes ses données ? Action définitive.`);
+    if (!ok) return;
     const tables = [db.sessions, db.sets, db.meals, db.recoveries, db.measures, db.water, db.plans, db.photos, db.profiles];
     await db.transaction('rw', tables, async () => {
       const ids = (await db.sessions.where('profileId').equals(p.id).toArray()).map((s) => s.id);
@@ -23,6 +25,7 @@ export default function ProfileManager({ currentId }) {
     });
     localStorage.removeItem(`weightLog:${p.id}`);
     localStorage.removeItem(`goals:${p.id}`);
+    toast('Profil supprimé.');
   }
 
   return (
