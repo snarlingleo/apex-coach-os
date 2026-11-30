@@ -22,10 +22,19 @@ export function calcTargets(profile) {
   return { tdee, kcal, p, c, f };
 }
 
+// Pénalité liée à la fréquence cardiaque au repos : 0 à 10 points, jamais positive
+export function rhrPenalty(rhr, rhrBase) {
+  if (!rhr || !rhrBase) return 0;
+  const gap = rhr - rhrBase;
+  if (gap <= 2) return 0;
+  return Math.min(10, Math.round((gap - 2) * 2));
+}
+
 // Score de forme sur 100, à partir de valeurs de 1 (mauvais) à 5 (excellent)
-export function formScore({ sleep = 3, soreness = 3, stress = 3 }) {
+export function formScore({ sleep = 3, soreness = 3, stress = 3, rhr = null, rhrBase = null } = {}) {
   const s = sleep * 0.45 + (6 - soreness) * 0.3 + (6 - stress) * 0.25;
-  return Math.round((s / 5) * 100);
+  const score = Math.round((s / 5) * 100) - rhrPenalty(rhr, rhrBase);
+  return Math.max(0, Math.min(100, score));
 }
 
 export function formLabel(score) {
