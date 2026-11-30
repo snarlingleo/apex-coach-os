@@ -5,7 +5,13 @@ import App from './App';
 import ErrorBoundary from './components/ErrorBoundary';
 import './index.css';
 
-registerSW({ immediate: true });
+const updateSW = registerSW({
+  immediate: true,
+  onNeedRefresh() {
+    window.__updateSW = updateSW;
+    window.dispatchEvent(new Event('sw-update'));
+  }
+});
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <ErrorBoundary>
