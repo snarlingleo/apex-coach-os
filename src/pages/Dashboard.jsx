@@ -7,6 +7,10 @@ import { getWeights } from '../utils/weightLog';
 import WeightChart from '../components/charts/WeightChart';
 import CalorieAdvice from '../components/body/CalorieAdvice';
 import SleepChart from '../components/body/SleepChart';
+import WeeklyReview from '../components/tracking/WeeklyReview';
+import GoalsCard from '../components/tracking/GoalsCard';
+import StreakBadges from '../components/tracking/StreakBadges';
+import MonthCalendar from '../components/tracking/MonthCalendar';
 
 const Scale = ({ label, value, onChange }) => (
   <div className="mb-3">
@@ -40,7 +44,6 @@ export default function Dashboard() {
     return { today: today.rhr, base: Math.round(base) };
   }, [profileId]);
 
-  // Chargement de l'enregistrement du jour (y compris le sommeil importé de Zepp)
   useEffect(() => {
     if (!profileId) return;
     (async () => {
@@ -59,7 +62,6 @@ export default function Dashboard() {
     })();
   }, [profileId]);
 
-  // Enregistrement à chaque modification
   useEffect(() => {
     if (!loaded || !profileId) return;
     (async () => {
@@ -111,6 +113,10 @@ export default function Dashboard() {
         <Scale label="Stress" value={state.stress} onChange={up('stress')} />
       </section>
 
+      <WeeklyReview profile={profile} targets={t} />
+      <GoalsCard profile={profile} weights={weights} />
+      <StreakBadges profileId={profile.id} />
+      <MonthCalendar profileId={profile.id} />
       <WeightChart data={weights} />
       <CalorieAdvice profile={profile} weights={weights} kcal={t.kcal} />
       <SleepChart profileId={profile.id} />
