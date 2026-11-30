@@ -1,7 +1,7 @@
-const ACTIVITY = { 2: 1.375, 3: 1.465, 4: 1.55, 5: 1.725, 6: 1.8 };
+const ACTIVITY = { 2: 1.35, 3: 1.45, 4: 1.5, 5: 1.6, 6: 1.65 };
 
 export const GOALS = {
-  mass: { label: 'Prise de masse', delta: 300, protein: 2.0, fat: 0.9 },
+  mass: { label: 'Prise de masse', delta: 250, protein: 2.0, fat: 0.9 },
   cut: { label: 'Sèche', delta: -400, protein: 2.3, fat: 0.8 },
   maintain: { label: 'Maintien', delta: 0, protein: 1.8, fat: 0.9 }
 };
