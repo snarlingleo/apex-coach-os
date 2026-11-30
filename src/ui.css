@@ -1,0 +1,54 @@
+/* Couche de design globale : indépendante de la configuration Tailwind */
+
+/* Contraste : le gris secondaire passe au-dessus du ratio 4,5:1 sur fond noir */
+.text-zinc-500 { color: #9a9aa5; }
+.text-zinc-600 { color: #7c7c86; }
+
+/* Zones tactiles confortables */
+:where(button) { min-height: 44px; min-width: 44px; }
+:where(select) { min-height: 44px; }
+:where(input[type='checkbox']) { width: 20px; height: 20px; min-height: 0; flex-shrink: 0; }
+
+/* 16 px minimum : évite le zoom automatique de Safari sur iPhone */
+:where(input:not([type='checkbox']):not([type='range']):not([type='file']), select, textarea) {
+  font-size: 16px;
+}
+
+/* Focus clavier visible */
+:where(button, a, input, select, textarea, summary):focus-visible {
+  outline: 2px solid #c6ff00;
+  outline-offset: 2px;
+}
+
+/* Retour visuel au toucher */
+:where(button):active:not(:disabled) { transform: scale(0.97); }
+:where(button) { transition: transform 0.08s ease, opacity 0.15s ease; }
+
+/* Transition entre onglets */
+.page-enter { animation: pageIn 0.18s ease-out; }
+@keyframes pageIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Boîte de confirmation */
+.dlg-backdrop {
+  position: fixed; inset: 0; z-index: 100;
+  background: rgba(0, 0, 0, 0.7);
+  display: flex; align-items: center; justify-content: center;
+  padding: 24px; animation: pageIn 0.15s ease-out;
+}
+.dlg-box {
+  width: 100%; max-width: 360px;
+  background: #0d0d0d; border: 1px solid #1f1f1f; border-radius: 16px; padding: 20px;
+}
+
+/* Défilement fluide, sauf si l'utilisateur demande moins d'animations */
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
