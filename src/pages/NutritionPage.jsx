@@ -1,11 +1,10 @@
+import { dayKey } from '../utils/dateUtils';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, getActiveProfileId } from '../db/database';
 import { calcTargets } from '../utils/coachEngine';
 import MacroDashboard from '../components/nutrition/MacroDashboard';
 import QuickRecipes from '../components/nutrition/QuickRecipes';
 import FoodLogger from '../components/nutrition/FoodLogger';
-
-const dayKey = () => new Date().toISOString().slice(0, 10);
 
 export default function NutritionPage() {
   const data = useLiveQuery(async () => {
