@@ -1,10 +1,12 @@
-import { saveWeight } from '../utils/weightLog';
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, getActiveProfileId } from '../db/database';
 import { GOALS } from '../utils/coachEngine';
-import { exportAll, importAll, daysSinceExport } from '../utils/backupManager';
+import { exportAll, importAll } from '../utils/backupManager';
 import { parseZeppCsv, sleepToScore } from '../utils/zeppParser';
+import { saveWeight } from '../utils/weightLog';
+import { LIMITS } from '../utils/limits';
+import NumField from '../components/ui/NumField';
 
 const field = 'w-full bg-card border border-line rounded-lg p-3 text-white';
 
@@ -18,8 +20,6 @@ export default function ProfilePage() {
   if (!profile) return null;
 
   const update = (k, v) => db.profiles.update(profile.id, { [k]: v });
-  const num = (k) => (e) => update(k, Number(e.target.value));
-  const days = daysSinceExport();
 
   async function onImport(e) {
     const file = e.target.files[0];
@@ -47,28 +47,34 @@ export default function ProfilePage() {
   return (
     <div className="space-y-3">
       <h1 className="text-2xl font-black text-apex">Profil</h1>
+
       <label className="block text-sm text-zinc-400">Prénom</label>
       <input className={field} value={profile.name} onChange={(e) => update('name', e.target.value)} />
-      <label className="block text-sm text-zinc-400">Âge</label>
-      <input type="number" className={field} value={profile.age} onChange={num('age')} />
-      <label className="block text-sm text-zinc-400">Taille (cm)</label>
-      <input type="number" className={field} value={profile.height} onChange={num('height')} />
-      <label className="block text-sm text-zinc-400">Poids (kg)</label>
-      <input type="number" className={field} value={profile.weight} onChange={num('weight')} />
+
+      <label className="block text-sm text-zinc-400">Âge ({LIMITS.age}–{LIMITS.age})</label>
+      <NumField className={field} value={profile.age} min={LIMITS.age} max={LIMITS.age} onCommit={(v) => update('age', v)} />
+
+      <label className="block text-sm text-zinc-400">Taille en cm ({LIMITS.height}–{LIMITS.height})</label>
+      <NumField className={field} value={profile.height} min={LIMITS.height} max={LIMITS.height} onCommit={(v) => update('height', v)} />
+
+      <label className="block text-sm text-zinc-400">Poids en kg ({LIMITS.weight}–{LIMITS.weight})</label>
+      <NumField className={field} value={profile.weight} min={LIMITS.weight} max={LIMITS.weight} onCommit={(v) => update('weight', v)} />
       <button
         onClick={() => { saveWeight(profile.weight); setMsg('Pesée du jour enregistrée.'); }}
         className="w-full p-3 rounded-lg border border-apex text-apex font-bold"
       >
         Enregistrer la pesée du jour
       </button>
+
       <label className="block text-sm text-zinc-400">Objectif</label>
       <select className={field} value={profile.goal} onChange={(e) => update('goal', e.target.value)}>
         {Object.entries(GOALS).map(([k, g]) => (
           <option key={k} value={k}>{g.label}</option>
         ))}
       </select>
+
       <label className="block text-sm text-zinc-400">Jours d'entraînement par semaine</label>
-      <select className={field} value={profile.days} onChange={num('days')}>
+      <select className={field} value={profile.days} onChange={(e) => update('days', Number(e.target.value))}>
         {[2, 3, 4, 5, 6].map((d) => (
           <option key={d} value={d}>{d}</option>
         ))}
@@ -76,12 +82,10 @@ export default function ProfilePage() {
 
       <section className="bg-card border border-line rounded-xl p-4 space-y-3 mt-4">
         <p className="text-sm text-zinc-400">Sauvegarde</p>
-        {(days === null || days >= 7) && (
-          <p className="text-xs text-red-400">
-            {days === null ? 'Aucune sauvegarde effectuée.' : `Dernière sauvegarde il y a ${days} jours.`}
-          </p>
-        )}
-        <button onClick={exportAll} className="w-full p-3 rounded-lg bg-apex text-black font-bold">
+        <button
+          onClick={async () => { await exportAll(); setMsg('Sauvegarde exportée.'); }}
+          className="w-full p-3 rounded-lg bg-apex text-black font-bold"
+        >
           Exporter mes données (JSON)
         </button>
         <label className="block text-xs text-zinc-500">Restaurer une sauvegarde</label>
