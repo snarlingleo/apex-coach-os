@@ -2,7 +2,7 @@ export default {
   content: ['./index.html', './src/**/*.{js,jsx}'],
   theme: {
     extend: {
-      colors: { apex: { DEFAULT: '#c6ff00', dim: '#8fb300' }, card: '#0d0d0d', line: '#1f1f1f' }
+      colors: { apex: { DEFAULT: '#5b4bff', dim: '#4538d6' }, card: '#12122e', line: '#262655' }
     }
   },
   plugins: []
