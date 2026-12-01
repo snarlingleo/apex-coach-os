@@ -12,6 +12,7 @@ import GoalsCard from '../components/tracking/GoalsCard';
 import StreakBadges from '../components/tracking/StreakBadges';
 import MonthCalendar from '../components/tracking/MonthCalendar';
 import TodaySummary from '../components/tracking/TodaySummary';
+import TodayWorkout from '../components/tracking/TodayWorkout';
 
 const Scale = ({ label, value, onChange }) => (
   <div className="mb-3">
@@ -26,12 +27,12 @@ const Scale = ({ label, value, onChange }) => (
       value={value}
       aria-label={label}
       onChange={(e) => onChange(Number(e.target.value))}
-      className="w-full accent-lime-400"
+      className="w-full"
     />
   </div>
 );
 
-export default function Dashboard() {
+export default function Dashboard({ onNavigate }) {
   const profile = useLiveQuery(async () => {
     const id = await getActiveProfileId();
     return id ? db.profiles.get(id) : null;
@@ -91,8 +92,14 @@ export default function Dashboard() {
   const weights = getWeights();
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-black text-apex">Salut {profile.name}</h1>
+    <div className="grid gap-4 lg:grid-cols-2 items-start">
+      <h1 className="text-2xl font-black lg:col-span-2">
+        Bonjour, <span className="text-apex">{profile.name}</span> 💪
+      </h1>
+
+      <div className="lg:col-span-2">
+        <TodayWorkout profile={profile} onNavigate={onNavigate} />
+      </div>
 
       <TodaySummary profile={profile} />
 
@@ -123,13 +130,15 @@ export default function Dashboard() {
         <p className="text-xs text-zinc-500 mt-3">Dépense estimée : {t.tdee} kcal</p>
       </section>
 
+      <StreakBadges profileId={profile.id} />
       <WeeklyReview profile={profile} targets={t} />
       <GoalsCard profile={profile} weights={weights} />
-      <StreakBadges profileId={profile.id} />
       <MonthCalendar profileId={profile.id} />
       <WeightChart data={weights} />
       <CalorieAdvice profile={profile} weights={weights} kcal={t.kcal} />
-      <SleepChart profileId={profile.id} />
+      <div className="lg:col-span-2">
+        <SleepChart profileId={profile.id} />
+      </div>
     </div>
   );
 }
