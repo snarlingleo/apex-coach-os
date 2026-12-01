@@ -1,92 +1,87 @@
-/* Couche de design globale : indépendante de la configuration Tailwind */
+/* Palette : bleu nuit et indigo */
+html, body, #root { background: #0a0820; color: #fff; }
+body { background-image: radial-gradient(circle at 50% -10%, #1a1650 0%, transparent 55%); background-attachment: fixed; }
 
-/* Contraste : le gris secondaire passe au-dessus du ratio 4,5:1 sur fond noir */
-.text-zinc-500 { color: #9a9aa5; }
-.text-zinc-600 { color: #7c7c86; }
+.bg-black { background-color: #0a0820; }
+.text-apex { color: #8f86ff; }
+.border-apex { border-color: #5b4bff; }
+.bg-apex { background-color: #5b4bff; }
+.bg-apex.text-black, button.bg-apex { color: #fff; }
+button.bg-apex { border-radius: 9999px; box-shadow: 0 6px 20px rgba(91, 75, 255, 0.35); }
+.bg-card { box-shadow: 0 2px 14px rgba(0, 0, 0, 0.25); }
+.rounded-xl { border-radius: 18px; }
+input[type='range'] { accent-color: #7c6cff; }
+nav[aria-label='Navigation principale'] { background: rgba(10, 8, 32, 0.92); backdrop-filter: blur(10px); z-index: 50; }
+
+/* Contraste du gris secondaire */
+.text-zinc-500 { color: #9a9ac0; }
+.text-zinc-600 { color: #7c7ca0; }
 
 /* Zones tactiles confortables */
 :where(button) { min-height: 44px; min-width: 44px; }
 :where(select) { min-height: 44px; }
 :where(input[type='checkbox'], input[type='radio']) { width: 20px; height: 20px; min-height: 0; min-width: 0; flex-shrink: 0; }
 
-/* 16 px minimum : évite le zoom automatique de Safari sur iPhone */
-:where(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']), select, textarea) {
-  font-size: 16px;
-}
+/* 16 px minimum : évite le zoom automatique sur iPhone */
+:where(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']), select, textarea) { font-size: 16px; }
 
-/* Focus clavier visible */
-:where(button, a, input, select, textarea, summary):focus-visible {
-  outline: 2px solid #c6ff00;
-  outline-offset: 2px;
-}
-
-/* Retour visuel au toucher */
+:where(button, a, input, select, textarea, summary):focus-visible { outline: 2px solid #8f86ff; outline-offset: 2px; }
 :where(button):active:not(:disabled) { transform: scale(0.97); }
-:where(button) { transition: transform 0.08s ease, opacity 0.15s ease; }
+:where(button) { transition: transform 0.08s ease, opacity 0.15s ease, border-color 0.15s ease; }
 
-/* Transitions */
-.page-enter { animation: pageIn 0.18s ease-out; }
-.toast { animation: pageIn 0.18s ease-out; }
-@keyframes pageIn {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: none; }
-}
+.page-enter, .toast { animation: pageIn 0.18s ease-out; }
+@keyframes pageIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
-/* Boîtes de dialogue */
-.dlg-backdrop {
-  position: fixed; inset: 0; z-index: 100;
-  background: rgba(0, 0, 0, 0.7);
-  display: flex; align-items: center; justify-content: center;
-  padding: 24px; animation: pageIn 0.15s ease-out;
-}
-.dlg-box {
-  width: 100%; max-width: 360px;
-  background: #0d0d0d; border: 1px solid #1f1f1f; border-radius: 16px; padding: 20px;
-}
+.dlg-backdrop { position: fixed; inset: 0; z-index: 100; background: rgba(5, 4, 20, 0.75); display: flex; align-items: center; justify-content: center; padding: 24px; animation: pageIn 0.15s ease-out; }
+.dlg-box { width: 100%; max-width: 360px; background: #12122e; border: 1px solid #262655; border-radius: 20px; padding: 20px; }
+
+/* Création du profil */
+.dots { display: flex; gap: 6px; justify-content: center; margin-bottom: 20px; }
+.dots span { height: 6px; width: 6px; border-radius: 9999px; background: #262655; }
+.dots span.on { width: 24px; background: #5b4bff; }
+.choice { width: 100%; text-align: left; display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 9999px; border: 1px solid #262655; background: #12122e; color: #fff; }
+.choice.on { border-color: #5b4bff; background: #1a1a4d; box-shadow: 0 0 0 1px #5b4bff, 0 6px 20px rgba(91, 75, 255, 0.25); }
+.choice small { color: #9a9ac0; margin-left: auto; }
 
 /* Schéma des muscles */
-.mm-base rect, .mm-base circle { fill: #1f1f1f; }
-.mm-hot rect { fill: #c6ff00; }
+.mm-base rect, .mm-base circle { fill: #262655; }
+.mm-hot rect { fill: #8f86ff; }
 
-/* Barre de navigation */
-nav[aria-label='Navigation principale'] { z-index: 50; }
+/* Graphiques */
+.recharts-line-curve[stroke='#c6ff00'] { stroke: #8f86ff; }
+.recharts-bar-rectangle path { fill: #6c5ce7; }
+.recharts-cartesian-grid line { stroke: #262655; }
 
 html { scroll-behavior: smooth; }
 
 /* ---------- Thème clair ---------- */
-html.light, html.light body, html.light #root { background: #fafafa; color: #18181b; }
-html.light .bg-black { background-color: #f1f1f3; }
+html.light, html.light body, html.light #root { background: #f5f5ff; color: #18181b; }
+html.light body { background-image: none; }
+html.light .bg-black { background-color: #ececf8; }
 html.light .bg-card { background-color: #ffffff; }
-html.light .border-line { border-color: #dcdce0; }
+html.light .border-line { border-color: #d8d8ee; }
 html.light .text-white { color: #18181b; }
-html.light .text-zinc-300 { color: #3f3f46; }
-html.light .text-zinc-400 { color: #52525b; }
-html.light .text-zinc-500 { color: #66666f; }
-html.light .text-zinc-600 { color: #8a8a93; }
-html.light .text-apex { color: #4d6b00; }
-html.light .border-apex { border-color: #6b9000; }
+html.light .text-zinc-300 { color: #3f3f56; }
+html.light .text-zinc-400 { color: #52526b; }
+html.light .text-zinc-500 { color: #62627a; }
+html.light .text-apex { color: #4338ca; }
 html.light .text-red-400 { color: #dc2626; }
 html.light .text-green-400 { color: #15803d; }
-html.light .bg-apex { background-color: #c6ff00; color: #000; }
+html.light .bg-apex, html.light .bg-apex.text-black, html.light button.bg-apex { background-color: #5b4bff; color: #fff; }
 html.light .bg-red-500.text-white { color: #fff; }
-html.light .bg-apex .text-black, html.light .text-black { color: #000; }
-html.light .dlg-box { background: #ffffff; border-color: #dcdce0; }
-html.light .toast { box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15); }
-html.light .mm-base rect, html.light .mm-base circle { fill: #d4d4d8; }
-html.light .mm-hot rect { fill: #6b9000; }
-html.light input, html.light select, html.light textarea { color-scheme: light; }
-
-/* Graphiques */
-html.light .recharts-cartesian-grid line { stroke: #e4e4e7; }
-html.light .recharts-default-tooltip { background: #ffffff !important; border-color: #dcdce0 !important; color: #18181b; }
-html.light .recharts-line-curve[stroke='#c6ff00'] { stroke: #5a7d00; }
-html.light .recharts-bar-rectangle path { fill: #5a7d00; }
-html.light .recharts-text { fill: #52525b; }
+html.light nav[aria-label='Navigation principale'] { background: rgba(255, 255, 255, 0.95); }
+html.light .dlg-box { background: #fff; border-color: #d8d8ee; }
+html.light .choice { background: #fff; border-color: #d8d8ee; color: #18181b; }
+html.light .choice.on { background: #eceaff; }
+html.light .dots span { background: #d8d8ee; }
+html.light .mm-base rect, html.light .mm-base circle { fill: #d4d4e8; }
+html.light .mm-hot rect { fill: #4338ca; }
+html.light .recharts-cartesian-grid line { stroke: #e4e4f2; }
+html.light .recharts-default-tooltip { background: #fff !important; border-color: #d8d8ee !important; color: #18181b; }
+html.light .recharts-line-curve[stroke='#c6ff00'] { stroke: #4338ca; }
+html.light .recharts-bar-rectangle path { fill: #4338ca; }
+html.light .recharts-text { fill: #52526b; }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
