@@ -63,7 +63,6 @@ export default function App() {
     };
   }, []);
 
-  // Retour en haut de page à chaque changement d'onglet
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, [tab]);
@@ -77,11 +76,13 @@ export default function App() {
 
   return (
     <div className="min-h-full flex flex-col">
-      <main className="flex-1 p-4 pt-safe pb-24">
-        <Banners onGoProfile={() => setTab('profile')} />
-        <ReminderBanner onNavigate={setTab} />
-        <div key={tab} className="page-enter">
-          <Page />
+      <main className="flex-1 p-4 pt-safe pb-24 md:ml-60 md:p-8 md:pb-8">
+        <div className="max-w-5xl mx-auto">
+          <Banners onGoProfile={() => setTab('profile')} />
+          <ReminderBanner onNavigate={setTab} />
+          <div key={tab} className="page-enter">
+            <Page onNavigate={setTab} />
+          </div>
         </div>
       </main>
       <BottomNav active={tab} onChange={setTab} />
