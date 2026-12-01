@@ -1,6 +1,9 @@
 import { recipes } from '../db/recipes';
 
-export const AISLES = ['Fruits et légumes', 'Viandes et poissons', 'Produits frais', 'Épicerie', 'Autre'];
+export const AISLES = [
+  'Fruits et légumes', 'Viandes et poissons', 'Produits frais', 'Boulangerie',
+  'Épicerie', 'Surgelés', 'Boissons', 'Hygiène et maison', 'Autre'
+];
 export const DAYS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
 
 export function load(key, fallback) {
