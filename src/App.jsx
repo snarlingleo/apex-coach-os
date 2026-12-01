@@ -13,6 +13,7 @@ import GymPage from './pages/GymPage';
 import NutritionPage from './pages/NutritionPage';
 import ShoppingPage from './pages/ShoppingPage';
 import ProfilePage from './pages/ProfilePage';
+import { addMissingFoods } from './utils/foodImport';
 
 const PAGES = {
   home: Dashboard,
@@ -40,7 +41,7 @@ export default function App() {
   }
 
   useEffect(() => {
-    seedIfEmpty(seed);
+    Promise.resolve(seedIfEmpty(seed)).then(() => addMissingFoods()).catch(() => {});
     requestPersistence();
     check();
     return startAutoBackup();
