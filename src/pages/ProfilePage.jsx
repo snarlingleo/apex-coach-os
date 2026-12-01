@@ -1,6 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, getActiveProfileId } from '../db/database';
-import { GOALS } from '../utils/coachEngine';
 import { exportAll, importAll } from '../utils/backupManager';
 import { parseZeppCsv, sleepToScore } from '../utils/zeppParser';
 import { saveWeight } from '../utils/weightLog';
@@ -15,7 +14,21 @@ import AutoBackup from '../components/body/AutoBackup';
 import CsvExport from '../components/body/CsvExport';
 import ThemeSettings from '../components/body/ThemeSettings';
 
-const field = 'w-full bg-card border border-line rounded-lg p-3 text-white';
+const field = 'w-full bg-card border border-line rounded-xl p-3 text-white';
+const GOALS = [['mass', '💪 Masse'], ['cut', '🔥 Sèche'], ['maintain', '⚖️ Maintien']];
+const LEVELS = [['beginner', '🌱 Débutant'], ['intermediate', '💪 Intermédiaire'], ['advanced', '🔥 Avancé']];
+
+function Pills({ options, value, onChange }) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      {options.map(([k, text]) => (
+        <button key={k} onClick={() => onChange(k)} aria-pressed={value === k} className={`choice ${value === k ? 'on' : ''}`} style={{ width: 'auto', padding: '10px 16px' }}>
+          {text}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 export default function ProfilePage() {
   const profile = useLiveQuery(async () => {
@@ -31,8 +44,7 @@ export default function ProfilePage() {
     const file = e.target.files[0];
     e.target.value = '';
     if (!file) return;
-    const ok = await askConfirm('Cette action remplace toutes les données actuelles. Continuer ?');
-    if (!ok) return;
+    if (!(await askConfirm('Cette action remplace toutes les données actuelles. Continuer ?'))) return;
     try {
       await importAll(file);
       toast('Sauvegarde restaurée. Rechargement…');
@@ -77,24 +89,22 @@ export default function ProfilePage() {
       <NumField className={field} value={profile.weight} min={30} max={250} onCommit={(v) => update('weight', v)} />
       <button
         onClick={() => { saveWeight(profile.weight); toast('Pesée du jour enregistrée.'); }}
-        className="w-full p-3 rounded-lg border border-apex text-apex font-bold"
+        className="w-full p-3 rounded-full border border-apex text-apex font-bold"
       >
         Enregistrer la pesée du jour
       </button>
 
+      <label className="block text-sm text-zinc-400">Sexe</label>
+      <Pills options={[['M', '👨 Homme'], ['F', '👩 Femme']]} value={profile.sex} onChange={(v) => update('sex', v)} />
+
       <label className="block text-sm text-zinc-400">Objectif</label>
-      <select className={field} value={profile.goal} onChange={(e) => update('goal', e.target.value)}>
-        {Object.entries(GOALS).map(([k, g]) => (
-          <option key={k} value={k}>{g.label}</option>
-        ))}
-      </select>
+      <Pills options={GOALS} value={profile.goal} onChange={(v) => update('goal', v)} />
+
+      <label className="block text-sm text-zinc-400">Niveau</label>
+      <Pills options={LEVELS} value={profile.level || 'beginner'} onChange={(v) => update('level', v)} />
 
       <label className="block text-sm text-zinc-400">Jours d'entraînement par semaine</label>
-      <select className={field} value={profile.days} onChange={(e) => update('days', Number(e.target.value))}>
-        {[2, 3, 4, 5, 6].map((d) => (
-          <option key={d} value={d}>{d}</option>
-        ))}
-      </select>
+      <Pills options={[2, 3, 4, 5, 6].map((d) => [d, String(d)])} value={profile.days} onChange={(v) => update('days', Number(v))} />
 
       <ThemeSettings />
       <ProfileManager currentId={profile.id} />
@@ -106,7 +116,7 @@ export default function ProfilePage() {
         <p className="text-sm text-zinc-400">Sauvegarde manuelle</p>
         <button
           onClick={async () => { await exportAll(); toast('Sauvegarde exportée.'); }}
-          className="w-full p-3 rounded-lg bg-apex text-black font-bold"
+          className="w-full p-3 bg-apex text-white font-bold"
         >
           Exporter mes données (JSON)
         </button>
