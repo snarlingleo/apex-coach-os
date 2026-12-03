@@ -122,8 +122,9 @@ export default function ActiveSession({ sessionId, onFinish }) {
       setLastSets(last);
       const s = suggestNext(last, isBodyweight(current));
       setSuggestion(s);
-      if (s) {
-        setWeight(s.weight);
+if (s) {
+        const target = session?.plan?.find((p) => p.exerciseId === Number(exId))?.weight;
+        setWeight(target ?? s.weight);
         setReps(s.reps);
       }
     })();
