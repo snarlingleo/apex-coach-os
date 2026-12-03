@@ -14,6 +14,7 @@ import MonthCalendar from '../components/tracking/MonthCalendar';
 import TodaySummary from '../components/tracking/TodaySummary';
 import TodayWorkout from '../components/tracking/TodayWorkout';
 import ProgressionCard from '../components/tracking/ProgressionCard';
+import XpCard from '../components/tracking/XpCard';
 
 const Scale = ({ label, value, onChange }) => (
   <div className="mb-3">
@@ -103,6 +104,9 @@ export default function Dashboard({ onNavigate }) {
       </div>
       <div className="lg:col-span-2">
         <ProgressionCard profile={profile} />
+      </div>
+      <div className="lg:col-span-2">
+        <XpCard profile={profile} />
       </div>
 
       <TodaySummary profile={profile} />
