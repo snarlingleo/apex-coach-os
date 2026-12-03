@@ -119,7 +119,15 @@ function Summary({ s, onClose }) {
           ))}
         </ul>
       </section>
-
+      <button
+        onClick={async () => {
+          const r = await shareSummary(s);
+          if (r === 'download') toast('Image enregistrée.');
+        }}
+        className="w-full p-3 rounded-full border border-apex text-apex font-bold"
+      >
+        Partager le résumé
+      </button>
       <button onClick={onClose} className="w-full p-3 bg-apex text-white font-bold">Fermer</button>
     </div>
   );
