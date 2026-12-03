@@ -7,6 +7,36 @@ import NumField from '../ui/NumField';
 import ConfirmButton from '../ui/ConfirmButton';
 
 const input = 'w-full bg-black border border-line rounded-lg p-2 text-white';
+const stepBtn = 'w-14 h-14 rounded-xl border border-line text-2xl font-black';
+
+const fmtClock = (ms) => {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const ss = String(s % 60).padStart(2, '0');
+  return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
+};
+
+function Stepper({ label, value, step, onChange, decimals = false }) {
+  const set = (v) => onChange(Math.max(0, Math.round(v * 10) / 10));
+  return (
+    <div className="flex-1">
+      <label className="text-xs text-zinc-500">{label}</label>
+      <div className="flex items-center gap-2 mt-1">
+        <button type="button" className={stepBtn} onClick={() => set(value - step)} aria-label={`Diminuer ${label}`}>−</button>
+        <input
+          type="number"
+          inputMode={decimals ? 'decimal' : 'numeric'}
+          step={step}
+          className="w-full min-w-0 bg-black border border-line rounded-lg p-2 text-white text-center text-2xl font-black"
+          value={value}
+          onChange={(e) => onChange(Number(e.target.value))}
+        />
+        <button type="button" className={stepBtn} onClick={() => set(value + step)} aria-label={`Augmenter ${label}`}>+</button>
+      </div>
+    </div>
+  );
+}
 
 export default function ActiveSession({ sessionId, onFinish }) {
   const exercises = useLiveQuery(() => db.exercises.toArray(), []);
@@ -21,60 +51,118 @@ export default function ActiveSession({ sessionId, onFinish }) {
   const [sNote, setSNote] = useState('');
   const [left, setLeft] = useState(0);
   const [suggestion, setSuggestion] = useState(null);
+  const [lastSets, setLastSets] = useState([]);
   const [prMsg, setPrMsg] = useState('');
+  const [now, setNow] = useState(Date.now());
   const timer = useRef(null);
+  const endAt = useRef(0);
+  const lastBeep = useRef(0);
+  const autoPicked = useRef(false);
 
   const ex = exercises?.find((e) => e.id === Number(exId));
   const bw = isBodyweight(ex);
   const restSec = ex?.rest || getRestDefault();
+  const plan = session?.plan || [];
+  const nameOf = (id) => exercises?.find((e) => e.id === id)?.name || '?';
+  const doneOf = (id) => sets?.filter((s) => s.exerciseId === id && !s.warmup).length || 0;
+  const planItem = plan.find((p) => p.exerciseId === Number(exId));
 
+  // Écran allumé : à redemander quand l'application redevient visible (iOS le libère en arrière-plan)
   useEffect(() => {
     keepAwake();
+    const onVis = () => {
+      if (document.visibilityState === 'visible') keepAwake();
+    };
+    document.addEventListener('visibilitychange', onVis);
     return () => {
+      document.removeEventListener('visibilitychange', onVis);
       releaseAwake();
       clearInterval(timer.current);
     };
+  }, []);
+
+  // Horloge de la séance
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
   }, []);
 
   useEffect(() => {
     if (session) setSNote(session.note || '');
   }, [session?.id]);
 
-  // À chaque choix d'exercice : suggestion à partir de la dernière séance
+  // Ouvre automatiquement le premier exercice non terminé du programme
   useEffect(() => {
-    setPrMsg('');
-    if (!exId || !exercises) { setSuggestion(null); return; }
+    if (autoPicked.current || !session || !sets) return;
+    autoPicked.current = true;
+    if (!session.plan?.length) return;
+    const next = session.plan.find((p) => doneOf(p.exerciseId) < p.sets) || session.plan[0];
+    setExId(String(next.exerciseId));
+  }, [session?.id, sets !== undefined]);
+
+  // À chaque choix d'exercice : suggestion et dernière performance
+  useEffect(() => {
+    if (!exId || !exercises) {
+      setSuggestion(null);
+      setLastSets([]);
+      return;
+    }
     const current = exercises.find((e) => e.id === Number(exId));
     (async () => {
       const all = await db.sets.where('exerciseId').equals(Number(exId)).toArray();
       const work = all.filter((s) => s.sessionId !== sessionId && !s.warmup);
       if (work.length === 0) {
         setSuggestion(null);
+        setLastSets([]);
         if (isBodyweight(current)) setWeight(0);
         return;
       }
       const lastSession = Math.max(...work.map((s) => s.sessionId));
-      const s = suggestNext(work.filter((x) => x.sessionId === lastSession), isBodyweight(current));
+      const last = work.filter((x) => x.sessionId === lastSession).sort((a, b) => a.date - b.date);
+      setLastSets(last);
+      const s = suggestNext(last, isBodyweight(current));
       setSuggestion(s);
-      if (s) { setWeight(s.weight); setReps(s.reps); }
+      if (s) {
+        setWeight(s.weight);
+        setReps(s.reps);
+      }
     })();
   }, [exId, sessionId, exercises?.length]);
 
+  function pick(id) {
+    setPrMsg('');
+    setExId(String(id));
+  }
+
+  function tick() {
+    const rem = Math.ceil((endAt.current - Date.now()) / 1000);
+    if (rem <= 0) {
+      clearInterval(timer.current);
+      setLeft(0);
+      beep(1000, 400);
+      vibrate();
+      return;
+    }
+    setLeft(rem);
+    if (rem <= 3 && lastBeep.current !== rem) {
+      lastBeep.current = rem;
+      beep(660, 80);
+    }
+  }
+
   function startRest(sec) {
     clearInterval(timer.current);
+    lastBeep.current = 0;
+    endAt.current = Date.now() + sec * 1000;
     setLeft(sec);
-    timer.current = setInterval(() => {
-      setLeft((l) => {
-        if (l <= 1) {
-          clearInterval(timer.current);
-          beep(1000, 400);
-          vibrate();
-          return 0;
-        }
-        if (l <= 4) beep(660, 80);
-        return l - 1;
-      });
-    }, 1000);
+    timer.current = setInterval(tick, 250);
+  }
+
+  function addRest(sec) {
+    if (left > 0) {
+      endAt.current += sec * 1000;
+      tick();
+    }
   }
 
   function skipRest() {
@@ -111,6 +199,12 @@ export default function ActiveSession({ sessionId, onFinish }) {
     }
     setNote('');
     startRest(restSec);
+
+    // Exercice terminé : on passe au suivant du programme
+    if (planItem && doneOf(ex.id) + 1 >= planItem.sets) {
+      const next = plan.find((p) => p.exerciseId !== ex.id && doneOf(p.exerciseId) < p.sets);
+      if (next) setExId(String(next.exerciseId));
+    }
   }
 
   async function addWarmup() {
@@ -120,15 +214,46 @@ export default function ActiveSession({ sessionId, onFinish }) {
     }
   }
 
-  const nameOf = (id) => exercises?.find((e) => e.id === id)?.name || '?';
   const preview = bw ? [] : warmupSets(weight);
-  const plan = session?.plan || [];
-  const doneOf = (id) => sets?.filter((s) => s.exerciseId === id && !s.warmup).length || 0;
+  const work = (sets || []).filter((s) => !s.warmup);
+  const volume = Math.round(work.reduce((a, s) => a + (s.weight || 0) * (s.reps || 0), 0));
+  const elapsed = session ? now - session.date : 0;
+  const setNo = ex ? doneOf(ex.id) + 1 : 0;
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-black text-apex">Séance en cours</h1>
-      {session?.label && <p className="text-sm text-zinc-400 -mt-3">{session.label}</p>}
+      <div>
+        <h1 className="text-2xl font-black text-apex">Séance en cours</h1>
+        {session?.label && <p className="text-sm text-zinc-400">{session.label}</p>}
+      </div>
+
+      <div className="grid grid-cols-3 gap-2 text-center">
+        <div className="bg-card border border-line rounded-xl p-2">
+          <p className="text-xl font-black">{fmtClock(elapsed)}</p>
+          <p className="text-xs text-zinc-500">Durée</p>
+        </div>
+        <div className="bg-card border border-line rounded-xl p-2">
+          <p className="text-xl font-black">{work.length}</p>
+          <p className="text-xs text-zinc-500">Séries</p>
+        </div>
+        <div className="bg-card border border-line rounded-xl p-2">
+          <p className="text-xl font-black">{volume}</p>
+          <p className="text-xs text-zinc-500">Volume (kg)</p>
+        </div>
+      </div>
+
+      {left > 0 && (
+        <div className="sticky top-2 z-40 bg-card border border-apex rounded-xl p-3 flex items-center justify-between gap-3" role="timer" aria-live="off">
+          <div>
+            <p className="text-xs text-zinc-400">Repos</p>
+            <p className="text-4xl font-black text-apex">{left} s</p>
+          </div>
+          <div className="flex gap-2">
+            <button onClick={() => addRest(15)} className="px-4 rounded-xl border border-line font-bold">+15 s</button>
+            <button onClick={skipRest} className="px-4 rounded-xl border border-line">Passer</button>
+          </div>
+        </div>
+      )}
 
       {plan.length > 0 && (
         <section className="bg-card border border-line rounded-xl p-4">
@@ -140,7 +265,7 @@ export default function ActiveSession({ sessionId, onFinish }) {
               return (
                 <li key={p.exerciseId}>
                   <button
-                    onClick={() => setExId(String(p.exerciseId))}
+                    onClick={() => pick(p.exerciseId)}
                     className={`w-full flex justify-between text-sm p-2 rounded-lg border ${
                       Number(exId) === p.exerciseId ? 'border-apex' : 'border-line'
                     }`}
@@ -155,29 +280,36 @@ export default function ActiveSession({ sessionId, onFinish }) {
         </section>
       )}
 
-      <section className="bg-card border border-line rounded-xl p-4 space-y-3">
-        <select className={input} value={exId} onChange={(e) => setExId(e.target.value)}>
+      <section className="bg-card border border-apex rounded-xl p-4 space-y-4">
+        <select className={input} value={exId} onChange={(e) => pick(e.target.value)} aria-label="Exercice">
           <option value="">Choisir un exercice</option>
           {exercises?.map((e) => (
             <option key={e.id} value={e.id}>{e.name}</option>
           ))}
         </select>
 
-        {suggestion && (
-          <p className="text-xs text-apex">
-            Suggestion : {bw ? '' : `${suggestion.weight} kg × `}{suggestion.reps}{bw ? ' répétitions' : ''}. {suggestion.note}
-          </p>
+        {ex && (
+          <div>
+            <h2 className="text-2xl font-black">{ex.name}</h2>
+            <p className="text-sm text-zinc-400">
+              Série {setNo}{planItem ? ` sur ${planItem.sets}` : ''} · {ex.muscle}
+            </p>
+            {lastSets.length > 0 && (
+              <p className="text-xs text-zinc-500 mt-1">
+                La dernière fois : {lastSets.map((s) => (bw && !s.weight ? `${s.reps} rép.` : `${s.weight} kg × ${s.reps}`)).join(' · ')}
+              </p>
+            )}
+            {suggestion && (
+              <p className="text-xs text-apex mt-1">
+                Suggestion : {bw ? '' : `${suggestion.weight} kg × `}{suggestion.reps}{bw ? ' répétitions' : ''}. {suggestion.note}
+              </p>
+            )}
+          </div>
         )}
 
-        <div className="flex gap-2">
-          <div className="flex-1">
-            <label className="text-xs text-zinc-500">{bw ? 'Charge ajoutée (kg)' : 'Charge (kg)'}</label>
-            <input type="number" step="0.5" className={input} value={weight} onChange={(e) => setWeight(Number(e.target.value))} />
-          </div>
-          <div className="flex-1">
-            <label className="text-xs text-zinc-500">Répétitions</label>
-            <input type="number" className={input} value={reps} onChange={(e) => setReps(Number(e.target.value))} />
-          </div>
+        <div className="flex gap-3">
+          <Stepper label={bw ? 'Charge ajoutée (kg)' : 'Charge (kg)'} value={weight} step={2.5} decimals onChange={setWeight} />
+          <Stepper label="Répétitions" value={reps} step={1} onChange={setReps} />
         </div>
 
         <div className="flex gap-2">
@@ -211,18 +343,11 @@ export default function ActiveSession({ sessionId, onFinish }) {
           </div>
         )}
 
-        <button onClick={addSet} disabled={!ex} className="w-full p-3 rounded-lg bg-apex text-black font-bold disabled:opacity-40">
-          Valider la série
+        <button onClick={addSet} disabled={!ex} className="w-full p-4 bg-apex text-white font-black text-lg disabled:opacity-40">
+          ✓ Valider la série
         </button>
 
-        {prMsg && <p className="text-sm font-bold text-apex text-center">{prMsg}</p>}
-
-        {left > 0 && (
-          <div className="text-center">
-            <p className="text-3xl font-black text-apex">Repos : {left} s</p>
-            <button onClick={skipRest} className="text-xs text-zinc-400 mt-1">Passer le repos</button>
-          </div>
-        )}
+        {prMsg && <p className="text-sm font-bold text-apex text-center">🏆 {prMsg}</p>}
       </section>
 
       <section className="bg-card border border-line rounded-xl p-4">
@@ -255,7 +380,7 @@ export default function ActiveSession({ sessionId, onFinish }) {
         />
       </section>
 
-      <button onClick={onFinish} className="w-full p-3 rounded-lg border border-line text-white">
+      <button onClick={onFinish} className="w-full p-3 rounded-full border border-line text-white">
         Terminer la séance
       </button>
     </div>
