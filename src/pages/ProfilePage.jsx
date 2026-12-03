@@ -6,7 +6,6 @@ import { saveWeight } from '../utils/weightLog';
 import { askConfirm, toast } from '../utils/notify';
 import NumField from '../components/ui/NumField';
 import InstallHint from '../components/ui/InstallHint';
-import BackupReminder, { markExported } from '../components/ui/BackupReminder';
 import MeasuresTracker from '../components/body/MeasuresTracker';
 import PhotoGallery from '../components/body/PhotoGallery';
 import ReminderSettings from '../components/body/ReminderSettings';
@@ -79,7 +78,6 @@ export default function ProfilePage() {
       <h1 className="text-2xl font-black text-apex">Profil</h1>
 
       <InstallHint />
-      <BackupReminder />
 
       <label className="block text-sm text-zinc-400">Prénom</label>
       <input className={field} value={profile.name} onChange={(e) => update('name', e.target.value)} />
@@ -120,7 +118,7 @@ export default function ProfilePage() {
       <section className="bg-card border border-line rounded-xl p-4 space-y-3 mt-4">
         <p className="text-sm text-zinc-400">Sauvegarde manuelle</p>
         <button
-          onClick={async () => { await exportAll(); markExported(); toast('Sauvegarde exportée.'); }}
+          onClick={async () => { await exportAll(); toast('Sauvegarde exportée.'); }}
           className="w-full p-3 bg-apex text-white font-bold"
         >
           Exporter mes données (JSON)
@@ -135,7 +133,7 @@ export default function ProfilePage() {
 
       <section className="bg-card border border-line rounded-xl p-4 space-y-2">
         <p className="text-sm text-zinc-400">Import Zepp (CSV : date,sleep, et rhr en option)</p>
-        <input type="file" accept=".csv,.csv,text/csv" onChange={onZepp} className="text-sm" />
+        <input type="file" accept=".csv,text/csv" onChange={onZepp} className="text-sm" />
       </section>
     </div>
   );
