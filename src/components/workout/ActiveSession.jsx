@@ -183,7 +183,10 @@ if (s) {
       note: note.trim() || null,
       date: Date.now()
     });
+    setFlash(true);
+    setTimeout(() => setFlash(false), 250);
     if (prev.length) {
+      const [flash, setFlash] = useState(false);
       const score = (s) => (bw ? s.reps : est1RM(s.weight, s.reps));
       const best = Math.max(...prev.map(score));
       const cur = score({ weight, reps });
@@ -344,8 +347,8 @@ if (s) {
           </div>
         )}
 
-        <button onClick={addSet} disabled={!ex} className="w-full p-4 bg-apex text-white font-black text-lg disabled:opacity-40">
-          ✓ Valider la série
+        <button onClick={addSet} disabled={!ex} className={`w-full p-4 text-white font-black text-lg disabled:opacity-40 transition-colors ${flash ? 'bg-green-500' : 'bg-apex'}`}>
+          {flash ? '✓ Enregistrée' : '✓ Valider la série'}
         </button>
 
         {prMsg && <p className="text-sm font-bold text-apex text-center">🏆 {prMsg}</p>}
