@@ -81,6 +81,7 @@ export default function App() {
         <div className="max-w-5xl mx-auto">
           <Banners onGoProfile={() => setTab('profile')} />
           <ReminderBanner onNavigate={setTab} />
+          <BackupReminder />
           <div key={tab} className="page-enter">
             <Page onNavigate={setTab} />
           </div>
