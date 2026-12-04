@@ -27,18 +27,47 @@ export function est1RM(weight, reps) {
 // Suggestion à partir des séries de travail de la dernière séance sur cet exercice
 // Charge : si toutes les séries à la charge max atteignent 10 répétitions, +2,5 kg.
 // Poids du corps : une répétition de plus que la série la plus faible.
-export function suggestNext(lastSets, bodyweight = false) {
-  if (!lastSets || lastSets.length === 0) return null;
-  const top = Math.max(...lastSets.map((s) => s.weight));
+// Fourchette de répétitions selon l'équipement : mouvements lourds 6-10, isolation 10-15
+const HEAVY = ['Barre'];
+export function repRange(equipment) {
+  return HEAVY.includes(equipment) ? { min: 6, max: 10 } : { min: 10, max: 15 };
+}
+
+// Suggestion à partir des séries de travail de la dernière séance sur cet exercice
+// Double progression : on monte les répétitions jusqu'au haut de la fourchette, puis la charge.
+// Le RPE module la décision : effort maximal = on garde, effort facile = on peut monter.
+export function suggestNext(lastSets, bodyweight = false, equipment = '') {
+  const sets = (lastSets || []).filter((s) => s.type !== 'drop');
+  if (sets.length === 0) return null;
+  const top = Math.max(...sets.map((s) => s.weight));
+
   if (bodyweight) {
-    const minReps = Math.min(...lastSets.map((s) => s.reps));
+    const minReps = Math.min(...sets.map((s) => s.reps));
     return { weight: top, reps: minReps + 1, note: 'Poids du corps : on vise une répétition de plus par série.' };
   }
-  const atTop = lastSets.filter((s) => s.weight === top);
-  const allDone = atTop.every((s) => s.reps >= 10);
-  return allDone
-    ? { weight: top + STEP, reps: 8, note: 'Toutes les séries à 10 répétitions ou plus : on augmente.' }
-    : { weight: top, reps: Math.min(...atTop.map((s) => s.reps)) + 1, note: 'On garde la charge et on vise une répétition de plus.' };
+
+  const { min, max } = repRange(equipment);
+  const atTop = sets.filter((s) => s.weight === top);
+  const minReps = Math.min(...atTop.map((s) => s.reps));
+  const rpes = atTop.map((s) => s.rpe).filter(Boolean);
+  const maxRpe = rpes.length ? Math.max(...rpes) : null;
+  const avgRpe = rpes.length ? rpes.reduce((a, b) => a + b, 0) / rpes.length : null;
+  const failed = atTop.some((s) => s.type === 'fail');
+  const reachedTop = minReps >= max;
+
+  // Effort maximal : on consolide avant de monter
+  if (failed || (maxRpe !== null && maxRpe >= 10)) {
+    return { weight: top, reps: Math.max(min, minReps), note: 'Série très proche de l’échec : on garde la charge et on consolide.' };
+  }
+  // Haut de la fourchette atteint : on augmente la charge
+  if (reachedTop) {
+    return { weight: top + STEP, reps: min, note: `Haut de la fourchette (${max} répétitions) atteint : on augmente la charge.` };
+  }
+  // Effort facile : on peut viser deux répétitions de plus
+  if (avgRpe !== null && avgRpe <= 7) {
+    return { weight: top, reps: Math.min(max, minReps + 2), note: 'Effort facile (RPE 7 ou moins) : on vise deux répétitions de plus.' };
+  }
+  return { weight: top, reps: Math.min(max, Math.max(min, minReps + 1)), note: `On garde la charge et on vise une répétition de plus (fourchette ${min} à ${max}).` };
 }
 
 // Plateau : au moins 4 séances, et les 3 dernières ne dépassent pas le meilleur résultat précédent
