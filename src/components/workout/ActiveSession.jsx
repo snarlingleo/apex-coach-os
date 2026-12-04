@@ -70,6 +70,8 @@ export default function ActiveSession({ sessionId, onFinish }) {
   const [flash, setFlash] = useState(false);
   const [editId, setEditId] = useState(null);
   const [edit, setEdit] = useState({ weight: 0, reps: 0, rpe: '' });
+  const [pair, setPair] = useState(null); // [idA, idB] en superset
+  const [showSwap, setShowSwap] = useState(false);
   const timer = useRef(null);
   const endAt = useRef(0);
   const lastBeep = useRef(0);
@@ -149,6 +151,8 @@ export default function ActiveSession({ sessionId, onFinish }) {
   function pick(id) {
     setPrMsg('');
     setType('normal');
+    setShowSwap(false);
+    if (pair && !pair.includes(Number(id))) setPair(null);
     setExId(String(id));
   }
 
@@ -219,21 +223,42 @@ export default function ActiveSession({ sessionId, onFinish }) {
       }
     }
     setNote('');
-    // Une dégressive s'enchaîne sans repos : on garde le type pour la série suivante
+    const inPair = pair && pair.includes(ex.id);
     if (type === 'drop') {
+      // Une dégressive s'enchaîne sans repos : on garde le type pour la série suivante
       setWeight(Math.max(0, Math.round(weight * 0.8 / 2.5) * 2.5));
+    } else if (inPair && ex.id === pair[0]) {
+      // Superset : pas de repos, on passe au partenaire
+      setType('normal');
+      setExId(String(pair[1]));
     } else {
       setType('normal');
       startRest(restSec);
+      if (inPair) setExId(String(pair[0])); // fin du tour : retour au premier exercice
     }
 
-    // Exercice terminé : on passe au suivant du programme
-    if (planItem && doneOf(ex.id) + 1 >= planItem.sets && type !== 'drop') {
+    // Exercice terminé : on passe au suivant du programme (hors superset)
+    if (!inPair && planItem && doneOf(ex.id) + 1 >= planItem.sets && type !== 'drop') {
       const next = plan.find((p) => p.exerciseId !== ex.id && doneOf(p.exerciseId) < p.sets);
       if (next) setExId(String(next.exerciseId));
     }
   }
-
+  
+    async function swapTo(newId) {
+    if (!ex || !newId) return;
+    const inPlan = session?.plan?.some((p) => p.exerciseId === ex.id);
+    const alreadyThere = session?.plan?.some((p) => p.exerciseId === newId);
+    if (inPlan && !alreadyThere) {
+      const newPlan = session.plan.map((p) => {
+        if (p.exerciseId !== ex.id) return p;
+        const { weight: _w, ...rest } = p; // la charge cible de l'ancien exercice ne s'applique plus
+        return { ...rest, exerciseId: newId };
+      });
+      await db.sessions.update(sessionId, { plan: newPlan });
+    }
+    pick(newId);
+  }
+  
   async function addWarmup() {
     if (!ex) return;
     for (const w of warmupSets(weight)) {
@@ -344,6 +369,55 @@ export default function ActiveSession({ sessionId, onFinish }) {
               <p className="text-xs text-apex mt-1">
                 Suggestion : {bw ? '' : `${suggestion.weight} kg × `}{suggestion.reps}{bw ? ' répétitions' : ''}. {suggestion.note}
               </p>
+            )}
+          </div>
+        )}
+
+        {ex && (
+          <div className="space-y-2">
+            <div className="flex gap-2">
+              <select
+                className={input}
+                aria-label="Superset avec"
+                value={pair && pair[0] === ex.id ? String(pair[1]) : ''}
+                onChange={(e) => setPair(e.target.value ? [ex.id, Number(e.target.value)] : null)}
+              >
+                <option value="">Superset : aucun</option>
+                {exercises?.filter((e) => e.id !== ex.id).map((e) => (
+                  <option key={e.id} value={e.id}>{e.name}</option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={() => setShowSwap(!showSwap)}
+                className="px-3 rounded-lg border border-line text-sm whitespace-nowrap"
+              >
+                Remplacer
+              </button>
+            </div>
+            {pair && (
+              <p className="text-xs text-apex">
+                Superset : {nameOf(pair)} + {nameOf(pair)}. Le repos démarre après le second exercice.
+              </p>
+            )}
+            {showSwap && (
+              <ul className="space-y-1">
+                {exercises
+                  ?.filter((e) => e.id !== ex.id && e.muscle === ex.muscle)
+                  .sort((a, b) => Number(b.equipment === ex.equipment) - Number(a.equipment === ex.equipment))
+                  .map((e) => (
+                    <li key={e.id}>
+                      <button
+                        type="button"
+                        onClick={() => swapTo(e.id)}
+                        className="w-full flex justify-between text-sm p-2 rounded-lg border border-line"
+                      >
+                        <span>{e.name}</span>
+                        <span className="text-zinc-500">{e.equipment}</span>
+                      </button>
+                    </li>
+                  ))}
+              </ul>
             )}
           </div>
         )}
