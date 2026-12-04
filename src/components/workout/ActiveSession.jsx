@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/database';
 import { beep, vibrate, keepAwake, releaseAwake } from '../../utils/audioTimer';
-import { warmupSets, suggestNext, isBodyweight, est1RM, getRestDefault } from '../../utils/progression';
+import { warmupSets, suggestNext, isBodyweight, est1RM, getRestDefault, getEffortMode, effortLabel } from '../../utils/progression';
 import NumField from '../ui/NumField';
 import ConfirmButton from '../ui/ConfirmButton';
 
@@ -72,6 +72,7 @@ export default function ActiveSession({ sessionId, onFinish }) {
   const [edit, setEdit] = useState({ weight: 0, reps: 0, rpe: '' });
   const [pair, setPair] = useState(null); // [idA, idB] en superset
   const [showSwap, setShowSwap] = useState(false);
+  const [mode, setMode] = useState(getEffortMode());
   const timer = useRef(null);
   const endAt = useRef(0);
   const lastBeep = useRef(0);
@@ -242,6 +243,11 @@ export default function ActiveSession({ sessionId, onFinish }) {
       const next = plan.find((p) => p.exerciseId !== ex.id && doneOf(p.exerciseId) < p.sets);
       if (next) setExId(String(next.exerciseId));
     }
+  }
+
+  function changeMode(m) {
+    localStorage.setItem('effortMode', m);
+    setMode(m);
   }
 
   async function swapTo(newId) {
@@ -450,11 +456,18 @@ export default function ActiveSession({ sessionId, onFinish }) {
 
         <div className="flex gap-2">
           <div className="flex-1">
-            <label className="text-xs text-zinc-500">RPE (effort, 6 à 10)</label>
+            <label className="text-xs text-zinc-500 flex justify-between">
+              <span>{mode === 'rir' ? 'RIR (reps en réserve)' : 'RPE (effort)'}</span>
+              <span>
+                <button type="button" onClick={() => changeMode('rpe')} className={mode === 'rpe' ? 'text-apex font-bold' : ''}>RPE</button>
+                {' / '}
+                <button type="button" onClick={() => changeMode('rir')} className={mode === 'rir' ? 'text-apex font-bold' : ''}>RIR</button>
+              </span>
+            </label>
             <select className={input} value={rpe} onChange={(e) => setRpe(e.target.value)}>
               <option value="">—</option>
               {[6, 7, 8, 9, 10].map((n) => (
-                <option key={n} value={n}>{n}</option>
+                <option key={n} value={n}>{effortLabel(n, mode)}</option>
               ))}
             </select>
           </div>
@@ -512,14 +525,14 @@ export default function ActiveSession({ sessionId, onFinish }) {
                     onChange={(e) => setEdit({ ...edit, reps: e.target.value })}
                   />
                   <select
-                    aria-label="RPE"
+                    aria-label="Effort"
                     className={input}
                     value={edit.rpe}
                     onChange={(e) => setEdit({ ...edit, rpe: e.target.value })}
                   >
-                    <option value="">RPE</option>
+                    <option value="">{mode === 'rir' ? 'RIR' : 'RPE'}</option>
                     {[6, 7, 8, 9, 10].map((n) => (
-                      <option key={n} value={n}>{n}</option>
+                      <option key={n} value={n}>{effortLabel(n, mode)}</option>
                     ))}
                   </select>
                 </div>
@@ -537,7 +550,7 @@ export default function ActiveSession({ sessionId, onFinish }) {
                   {s.note && <span className="text-zinc-500"> — {s.note}</span>}
                 </span>
                 <span className="text-zinc-400">
-                  {s.weight} kg × {s.reps}{s.rpe ? ` · RPE ${s.rpe}` : ''}
+                  {s.weight} kg × {s.reps}{s.rpe ? ` · ${effortLabel(s.rpe, mode)}` : ''}
                 </span>
                 <button onClick={() => startEdit(s)} className="px-2 text-zinc-400" aria-label="Modifier la série">✎</button>
                 <ConfirmButton onConfirm={() => db.sets.delete(s.id)} message="Supprimer cette série ?" label="✕" />
