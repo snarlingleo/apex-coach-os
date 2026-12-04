@@ -77,3 +77,8 @@ export function detectPlateau(values) {
   const before = values.slice(0, -3);
   return Math.max(...recent) <= Math.max(...before);
 }
+// Mode d'affichage de l'effort : 'rpe' (défaut) ou 'rir'. Le stockage reste en RPE (RIR = 10 - RPE).
+export const getEffortMode = () =>
+  typeof localStorage !== 'undefined' && localStorage.getItem('effortMode') === 'rir' ? 'rir' : 'rpe';
+
+export const effortLabel = (rpe, mode = 'rpe') => (mode === 'rir' ? `RIR ${10 - rpe}` : `RPE ${rpe}`);
