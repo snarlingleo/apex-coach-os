@@ -28,6 +28,7 @@ export function est1RM(weight, reps) {
 // Charge : si toutes les séries à la charge max atteignent 10 répétitions, +2,5 kg.
 // Poids du corps : une répétition de plus que la série la plus faible.
 // Fourchette de répétitions selon l'équipement : mouvements lourds 6-10, isolation 10-15
+// Fourchette de répétitions selon l'équipement : mouvements lourds 6-10, isolation 10-15
 const HEAVY = ['Barre'];
 export function repRange(equipment) {
   return HEAVY.includes(equipment) ? { min: 6, max: 10 } : { min: 10, max: 15 };
@@ -36,6 +37,8 @@ export function repRange(equipment) {
 // Suggestion à partir des séries de travail de la dernière séance sur cet exercice
 // Double progression : on monte les répétitions jusqu'au haut de la fourchette, puis la charge.
 // Le RPE module la décision : effort maximal = on garde, effort facile = on peut monter.
+// Poids du corps : une répétition de plus que la série la plus faible.
+
 export function suggestNext(lastSets, bodyweight = false, equipment = '') {
   const sets = (lastSets || []).filter((s) => s.type !== 'drop');
   if (sets.length === 0) return null;
