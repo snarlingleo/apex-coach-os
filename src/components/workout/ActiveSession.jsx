@@ -136,7 +136,7 @@ export default function ActiveSession({ sessionId, onFinish }) {
       const lastSession = Math.max(...work.map((s) => s.sessionId));
       const last = work.filter((x) => x.sessionId === lastSession).sort((a, b) => a.date - b.date);
       setLastSets(last);
-      const s = suggestNext(last, isBodyweight(current));
+      const s = suggestNext(last, isBodyweight(current), current?.equipment);
       setSuggestion(s);
       if (s) {
         const target = session?.plan?.find((p) => p.exerciseId === Number(exId))?.weight;
