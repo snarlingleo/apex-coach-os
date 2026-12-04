@@ -226,7 +226,7 @@ export default function ActiveSession({ sessionId, onFinish }) {
     const inPair = pair && pair.includes(ex.id);
     if (type === 'drop') {
       // Une dégressive s'enchaîne sans repos : on garde le type pour la série suivante
-      setWeight(Math.max(0, Math.round(weight * 0.8 / 2.5) * 2.5));
+      setWeight(Math.max(0, Math.round((weight * 0.8) / 2.5) * 2.5));
     } else if (inPair && ex.id === pair[0]) {
       // Superset : pas de repos, on passe au partenaire
       setType('normal');
@@ -243,8 +243,8 @@ export default function ActiveSession({ sessionId, onFinish }) {
       if (next) setExId(String(next.exerciseId));
     }
   }
-  
-    async function swapTo(newId) {
+
+  async function swapTo(newId) {
     if (!ex || !newId) return;
     const inPlan = session?.plan?.some((p) => p.exerciseId === ex.id);
     const alreadyThere = session?.plan?.some((p) => p.exerciseId === newId);
@@ -258,7 +258,7 @@ export default function ActiveSession({ sessionId, onFinish }) {
     }
     pick(newId);
   }
-  
+
   async function addWarmup() {
     if (!ex) return;
     for (const w of warmupSets(weight)) {
@@ -280,7 +280,8 @@ export default function ActiveSession({ sessionId, onFinish }) {
     setEditId(null);
   }
 
-  const preview = bw ? [] : warmupSets(weight);
+  // Échauffement proposé uniquement pour les exercices à la barre
+  const preview = bw || ex?.equipment !== 'Barre' ? [] : warmupSets(weight);
   const work = (sets || []).filter((s) => !s.warmup);
   const volume = Math.round(work.reduce((a, s) => a + (s.weight || 0) * (s.reps || 0), 0));
   const elapsed = session ? now - session.date : 0;
@@ -379,7 +380,7 @@ export default function ActiveSession({ sessionId, onFinish }) {
               <select
                 className={input}
                 aria-label="Superset avec"
-                value={pair && pair[0] === ex.id ? String(pair[1]) : ''}
+                value={pair ? String(pair[0] === ex.id ? pair[1] : pair[0]) : ''}
                 onChange={(e) => setPair(e.target.value ? [ex.id, Number(e.target.value)] : null)}
               >
                 <option value="">Superset : aucun</option>
@@ -417,6 +418,9 @@ export default function ActiveSession({ sessionId, onFinish }) {
                       </button>
                     </li>
                   ))}
+                {exercises?.filter((e) => e.id !== ex.id && e.muscle === ex.muscle).length === 0 && (
+                  <li className="text-xs text-zinc-500">Aucun autre exercice pour ce muscle.</li>
+                )}
               </ul>
             )}
           </div>
