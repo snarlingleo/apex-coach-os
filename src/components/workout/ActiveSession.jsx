@@ -9,12 +9,24 @@ import ConfirmButton from '../ui/ConfirmButton';
 const input = 'w-full bg-black border border-line rounded-lg p-2 text-white';
 const stepBtn = 'w-14 h-14 rounded-xl border border-line text-2xl font-black';
 
+const TYPES = [
+  ['normal', 'Normale'],
+  ['drop', 'Dégressive'],
+  ['fail', 'À l’échec']
+];
+const TYPE_LABEL = { drop: 'dégressive', fail: 'échec' };
+
 const fmtClock = (ms) => {
   const s = Math.max(0, Math.floor(ms / 1000));
   const h = Math.floor(s / 3600);
   const m = Math.floor((s % 3600) / 60);
   const ss = String(s % 60).padStart(2, '0');
   return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
+};
+
+const toNum = (v) => {
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.max(0, n) : 0;
 };
 
 function Stepper({ label, value, step, onChange, decimals = false }) {
@@ -30,7 +42,7 @@ function Stepper({ label, value, step, onChange, decimals = false }) {
           step={step}
           className="w-full min-w-0 bg-black border border-line rounded-lg p-2 text-white text-center text-2xl font-black"
           value={value}
-          onChange={(e) => onChange(Number(e.target.value))}
+          onChange={(e) => onChange(toNum(e.target.value))}
         />
         <button type="button" className={stepBtn} onClick={() => set(value + step)} aria-label={`Augmenter ${label}`}>+</button>
       </div>
@@ -47,6 +59,7 @@ export default function ActiveSession({ sessionId, onFinish }) {
   const [weight, setWeight] = useState(20);
   const [reps, setReps] = useState(8);
   const [rpe, setRpe] = useState('');
+  const [type, setType] = useState('normal');
   const [note, setNote] = useState('');
   const [sNote, setSNote] = useState('');
   const [left, setLeft] = useState(0);
@@ -54,6 +67,9 @@ export default function ActiveSession({ sessionId, onFinish }) {
   const [lastSets, setLastSets] = useState([]);
   const [prMsg, setPrMsg] = useState('');
   const [now, setNow] = useState(Date.now());
+  const [flash, setFlash] = useState(false);
+  const [editId, setEditId] = useState(null);
+  const [edit, setEdit] = useState({ weight: 0, reps: 0, rpe: '' });
   const timer = useRef(null);
   const endAt = useRef(0);
   const lastBeep = useRef(0);
@@ -122,7 +138,7 @@ export default function ActiveSession({ sessionId, onFinish }) {
       setLastSets(last);
       const s = suggestNext(last, isBodyweight(current));
       setSuggestion(s);
-if (s) {
+      if (s) {
         const target = session?.plan?.find((p) => p.exerciseId === Number(exId))?.weight;
         setWeight(target ?? s.weight);
         setReps(s.reps);
@@ -132,6 +148,7 @@ if (s) {
 
   function pick(id) {
     setPrMsg('');
+    setType('normal');
     setExId(String(id));
   }
 
@@ -180,13 +197,13 @@ if (s) {
       weight,
       reps,
       rpe: rpe ? Number(rpe) : null,
+      type,
       note: note.trim() || null,
       date: Date.now()
     });
     setFlash(true);
     setTimeout(() => setFlash(false), 250);
     if (prev.length) {
-      const [flash, setFlash] = useState(false);
       const score = (s) => (bw ? s.reps : est1RM(s.weight, s.reps));
       const best = Math.max(...prev.map(score));
       const cur = score({ weight, reps });
@@ -202,10 +219,16 @@ if (s) {
       }
     }
     setNote('');
-    startRest(restSec);
+    // Une dégressive s'enchaîne sans repos : on garde le type pour la série suivante
+    if (type === 'drop') {
+      setWeight(Math.max(0, Math.round(weight * 0.8 / 2.5) * 2.5));
+    } else {
+      setType('normal');
+      startRest(restSec);
+    }
 
     // Exercice terminé : on passe au suivant du programme
-    if (planItem && doneOf(ex.id) + 1 >= planItem.sets) {
+    if (planItem && doneOf(ex.id) + 1 >= planItem.sets && type !== 'drop') {
       const next = plan.find((p) => p.exerciseId !== ex.id && doneOf(p.exerciseId) < p.sets);
       if (next) setExId(String(next.exerciseId));
     }
@@ -216,6 +239,20 @@ if (s) {
     for (const w of warmupSets(weight)) {
       await db.sets.add({ sessionId, exerciseId: ex.id, weight: w.weight, reps: w.reps, warmup: true, date: Date.now() });
     }
+  }
+
+  function startEdit(s) {
+    setEditId(s.id);
+    setEdit({ weight: s.weight ?? 0, reps: s.reps ?? 0, rpe: s.rpe ? String(s.rpe) : '' });
+  }
+
+  async function saveEdit() {
+    await db.sets.update(editId, {
+      weight: toNum(edit.weight),
+      reps: toNum(edit.reps),
+      rpe: edit.rpe ? Number(edit.rpe) : null
+    });
+    setEditId(null);
   }
 
   const preview = bw ? [] : warmupSets(weight);
@@ -311,6 +348,23 @@ if (s) {
           </div>
         )}
 
+        <div className="flex gap-2" role="group" aria-label="Type de série">
+          {TYPES.map(([k, text]) => (
+            <button
+              key={k}
+              type="button"
+              onClick={() => setType(k)}
+              aria-pressed={type === k}
+              className={`flex-1 py-2 rounded-lg border text-sm ${type === k ? 'border-apex text-apex font-bold' : 'border-line text-zinc-400'}`}
+            >
+              {text}
+            </button>
+          ))}
+        </div>
+        {type === 'drop' && (
+          <p className="text-xs text-zinc-500">Dégressive : après validation, la charge baisse de 20 % et le repos ne démarre pas.</p>
+        )}
+
         <div className="flex gap-3">
           <Stepper label={bw ? 'Charge ajoutée (kg)' : 'Charge (kg)'} value={weight} step={2.5} decimals onChange={setWeight} />
           <Stepper label="Répétitions" value={reps} step={1} onChange={setReps} />
@@ -356,19 +410,62 @@ if (s) {
 
       <section className="bg-card border border-line rounded-xl p-4">
         <p className="text-sm text-zinc-400 mb-2">Séries de la séance ({sets?.length || 0})</p>
-        <ul className="space-y-1 text-sm">
-          {sets?.map((s) => (
-            <li key={s.id} className="flex justify-between items-center gap-2">
-              <span className="flex-1">
-                {nameOf(s.exerciseId)}{s.warmup ? ' (échauffement)' : ''}
-                {s.note && <span className="text-zinc-500"> — {s.note}</span>}
-              </span>
-              <span className="text-zinc-400">
-                {s.weight} kg × {s.reps}{s.rpe ? ` · RPE ${s.rpe}` : ''}
-              </span>
-              <ConfirmButton onConfirm={() => db.sets.delete(s.id)} message="Supprimer cette série ?" label="✕" />
-            </li>
-          ))}
+        <ul className="space-y-2 text-sm">
+          {sets?.map((s) =>
+            editId === s.id ? (
+              <li key={s.id} className="border border-apex rounded-lg p-2 space-y-2">
+                <p className="text-xs text-zinc-400">{nameOf(s.exerciseId)}</p>
+                <div className="flex gap-2">
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    step="2.5"
+                    aria-label="Charge"
+                    className={input}
+                    value={edit.weight}
+                    onChange={(e) => setEdit({ ...edit, weight: e.target.value })}
+                  />
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    aria-label="Répétitions"
+                    className={input}
+                    value={edit.reps}
+                    onChange={(e) => setEdit({ ...edit, reps: e.target.value })}
+                  />
+                  <select
+                    aria-label="RPE"
+                    className={input}
+                    value={edit.rpe}
+                    onChange={(e) => setEdit({ ...edit, rpe: e.target.value })}
+                  >
+                    <option value="">RPE</option>
+                    {[6, 7, 8, 9, 10].map((n) => (
+                      <option key={n} value={n}>{n}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="flex gap-2">
+                  <button onClick={saveEdit} className="flex-1 p-2 rounded-lg bg-apex text-white font-bold">Enregistrer</button>
+                  <button onClick={() => setEditId(null)} className="flex-1 p-2 rounded-lg border border-line">Annuler</button>
+                </div>
+              </li>
+            ) : (
+              <li key={s.id} className="flex justify-between items-center gap-2">
+                <span className="flex-1">
+                  {nameOf(s.exerciseId)}
+                  {s.warmup ? ' (échauffement)' : ''}
+                  {TYPE_LABEL[s.type] ? ` (${TYPE_LABEL[s.type]})` : ''}
+                  {s.note && <span className="text-zinc-500"> — {s.note}</span>}
+                </span>
+                <span className="text-zinc-400">
+                  {s.weight} kg × {s.reps}{s.rpe ? ` · RPE ${s.rpe}` : ''}
+                </span>
+                <button onClick={() => startEdit(s)} className="px-2 text-zinc-400" aria-label="Modifier la série">✎</button>
+                <ConfirmButton onConfirm={() => db.sets.delete(s.id)} message="Supprimer cette série ?" label="✕" />
+              </li>
+            )
+          )}
         </ul>
       </section>
 
