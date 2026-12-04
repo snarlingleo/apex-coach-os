@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, getActiveProfileId } from '../db/database';
 import ActiveSession from '../components/workout/ActiveSession';
@@ -141,6 +141,15 @@ export default function GymPage() {
   const [openId, setOpenId] = useState(null);
   const [rest, setRest] = useState(getRestDefault());
   const [summary, setSummary] = useState(null);
+    useEffect(() => {
+    if (!sessionId) return;
+    db.sessions.get(sessionId).then((s) => {
+      if (!s) {
+        localStorage.removeItem('activeSessionId');
+        setSessionId(null);
+      }
+    });
+  }, []);
 
   const history = useLiveQuery(async () => {
     const id = await getActiveProfileId();
@@ -173,7 +182,10 @@ export default function GymPage() {
       count[x.exerciseId]++;
     }
     await create(
-      order.map((id) => ({ exerciseId: id, sets: count[id] })),
+      order.map((id) => {
+        const w = s.plan?.find((p) => p.exerciseId === id)?.weight;
+        return { exerciseId: id, sets: count[id], ...(w !== undefined ? { weight: w } : {}) };
+      }),
       `${s.label || 'Séance'} (copie)`
     );
   }
