@@ -7,6 +7,7 @@ import ProgramPicker from '../components/workout/ProgramPicker';
 import SessionDetail from '../components/workout/SessionDetail';
 import ExerciseManager from '../components/workout/ExerciseManager';
 import WeeklyVolume from '../components/workout/WeeklyVolume';
+import FatigueCard from '../components/workout/FatigueCard';
 import Records from '../components/workout/Records';
 import LoadChart from '../components/charts/LoadChart';
 import ConfirmButton from '../components/ui/ConfirmButton';
@@ -141,7 +142,9 @@ export default function GymPage() {
   const [openId, setOpenId] = useState(null);
   const [rest, setRest] = useState(getRestDefault());
   const [summary, setSummary] = useState(null);
-    useEffect(() => {
+
+  // Nettoie une séance active qui n'existe plus (supprimée ou base restaurée)
+  useEffect(() => {
     if (!sessionId) return;
     db.sessions.get(sessionId).then((s) => {
       if (!s) {
@@ -239,6 +242,7 @@ export default function GymPage() {
       </section>
 
       <WeeklyVolume />
+      <FatigueCard />
       <Records />
       <LoadChart />
       <PlateCalculator />
