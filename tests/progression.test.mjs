@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { warmupSets, est1RM, suggestNext, detectPlateau, repRange } from '../src/utils/progression.js';
+import { warmupSets, est1RM, suggestNext, detectPlateau, repRange, effortLabel } from '../src/utils/progression.js';
 
 test('warmupSets pour 100 kg', () => {
   assert.deepEqual(warmupSets(100), [
@@ -87,4 +87,10 @@ test('detectPlateau', () => {
   assert.equal(detectPlateau([50, 60, 70]), false);
   assert.equal(detectPlateau([100, 90, 95, 100]), true);
   assert.equal(detectPlateau([100, 101, 102, 103]), false);
+});
+
+test('effortLabel : RIR = 10 - RPE', () => {
+  assert.equal(effortLabel(8, 'rpe'), 'RPE 8');
+  assert.equal(effortLabel(10, 'rir'), 'RIR 0');
+  assert.equal(effortLabel(6, 'rir'), 'RIR 4');
 });
