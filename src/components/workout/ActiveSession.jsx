@@ -86,6 +86,12 @@ export default function ActiveSession({ sessionId, onFinish }) {
   const doneOf = (id) => sets?.filter((s) => s.exerciseId === id && !s.warmup).length || 0;
   const planItem = plan.find((p) => p.exerciseId === Number(exId));
 
+  // Dernière série connue de cet exercice : cette séance d'abord, sinon la séance précédente
+  const mineNow = (sets || [])
+    .filter((s) => s.exerciseId === ex?.id && !s.warmup)
+    .sort((a, b) => a.date - b.date);
+  const lastOfEx = ex ? mineNow[mineNow.length - 1] || lastSets[lastSets.length - 1] || null : null;
+
   // Écran allumé : à redemander quand l'application redevient visible (iOS le libère en arrière-plan)
   useEffect(() => {
     keepAwake();
@@ -245,6 +251,21 @@ export default function ActiveSession({ sessionId, onFinish }) {
     }
   }
 
+  function repeatLast() {
+    if (!lastOfEx) return;
+    setWeight(lastOfEx.weight ?? 0);
+    setReps(lastOfEx.reps ?? 0);
+    setRpe(lastOfEx.rpe ? String(lastOfEx.rpe) : '');
+  }
+
+  async function movePlan(i, dir) {
+    const j = i + dir;
+    if (j < 0 || j >= plan.length) return;
+    const next = [...plan];
+    [next[i], next[j]] = [next[j], next[i]];
+    await db.sessions.update(sessionId, { plan: next });
+  }
+
   function changeMode(m) {
     localStorage.setItem('effortMode', m);
     setMode(m);
@@ -332,19 +353,37 @@ export default function ActiveSession({ sessionId, onFinish }) {
         <section className="bg-card border border-line rounded-xl p-4">
           <p className="text-sm text-zinc-400 mb-2">Programme de la séance</p>
           <ul className="space-y-1">
-            {plan.map((p) => {
+            {plan.map((p, i) => {
               const done = doneOf(p.exerciseId);
               const ok = done >= p.sets;
               return (
-                <li key={p.exerciseId}>
+                <li key={p.exerciseId} className="flex gap-1">
                   <button
                     onClick={() => pick(p.exerciseId)}
-                    className={`w-full flex justify-between text-sm p-2 rounded-lg border ${
+                    className={`flex-1 flex justify-between text-sm p-2 rounded-lg border ${
                       Number(exId) === p.exerciseId ? 'border-apex' : 'border-line'
                     }`}
                   >
                     <span className={ok ? 'line-through text-zinc-500' : ''}>{nameOf(p.exerciseId)}</span>
                     <span className={ok ? 'text-apex' : 'text-zinc-400'}>{done}/{p.sets}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => movePlan(i, -1)}
+                    disabled={i === 0}
+                    aria-label={`Monter ${nameOf(p.exerciseId)}`}
+                    className="px-2 rounded-lg border border-line text-zinc-400 disabled:opacity-30"
+                  >
+                    ↑
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => movePlan(i, 1)}
+                    disabled={i === plan.length - 1}
+                    aria-label={`Descendre ${nameOf(p.exerciseId)}`}
+                    className="px-2 rounded-lg border border-line text-zinc-400 disabled:opacity-30"
+                  >
+                    ↓
                   </button>
                 </li>
               );
@@ -447,6 +486,17 @@ export default function ActiveSession({ sessionId, onFinish }) {
         </div>
         {type === 'drop' && (
           <p className="text-xs text-zinc-500">Dégressive : après validation, la charge baisse de 20 % et le repos ne démarre pas.</p>
+        )}
+
+        {lastOfEx && (
+          <button
+            type="button"
+            onClick={repeatLast}
+            className="w-full py-2 rounded-lg border border-line text-sm text-zinc-300"
+          >
+            Comme la dernière série :{' '}
+            <b>{bw && !lastOfEx.weight ? `${lastOfEx.reps} rép.` : `${lastOfEx.weight} kg × ${lastOfEx.reps}`}</b>
+          </button>
         )}
 
         <div className="flex gap-3">
