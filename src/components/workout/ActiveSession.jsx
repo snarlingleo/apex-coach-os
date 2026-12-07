@@ -418,7 +418,7 @@ export default function ActiveSession({ sessionId, onFinish }) {
             )}
           </div>
         )}
-
+        {ex && <ExerciseMemo ex={ex} />}
         {ex && (
           <div className="space-y-2">
             <div className="flex gap-2">
