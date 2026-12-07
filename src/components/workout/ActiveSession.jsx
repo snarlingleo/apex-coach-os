@@ -5,6 +5,8 @@ import { beep, vibrate, keepAwake, releaseAwake } from '../../utils/audioTimer';
 import { warmupSets, suggestNext, isBodyweight, est1RM, getRestDefault, getEffortMode, effortLabel } from '../../utils/progression';
 import NumField from '../ui/NumField';
 import ConfirmButton from '../ui/ConfirmButton';
+import { askNotify, notifyState, notifyRestEnd } from '../../utils/restNotify';
+import ExerciseMemo from './ExerciseMemo';
 
 const input = 'w-full bg-black border border-line rounded-lg p-2 text-white';
 const stepBtn = 'w-14 h-14 rounded-xl border border-line text-2xl font-black';
