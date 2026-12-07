@@ -8,6 +8,7 @@ import SessionDetail from '../components/workout/SessionDetail';
 import ExerciseManager from '../components/workout/ExerciseManager';
 import WeeklyVolume from '../components/workout/WeeklyVolume';
 import FatigueCard from '../components/workout/FatigueCard';
+import MuscleTrend from '../components/workout/MuscleTrend';
 import Records from '../components/workout/Records';
 import LoadChart from '../components/charts/LoadChart';
 import ConfirmButton from '../components/ui/ConfirmButton';
@@ -243,6 +244,7 @@ export default function GymPage() {
 
       <WeeklyVolume />
       <FatigueCard />
+      <MuscleTrend />
       <Records />
       <LoadChart />
       <PlateCalculator />
